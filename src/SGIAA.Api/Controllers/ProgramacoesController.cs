@@ -11,8 +11,13 @@ namespace SGIAA.Api.Controllers;
 public class ProgramacoesController : ControllerBase
 {
     private readonly IProgramacaoService _programacoes;
+    private readonly ICalendarGenerationService _geracao;
 
-    public ProgramacoesController(IProgramacaoService programacoes) => _programacoes = programacoes;
+    public ProgramacoesController(IProgramacaoService programacoes, ICalendarGenerationService geracao)
+    {
+        _programacoes = programacoes;
+        _geracao = geracao;
+    }
 
     [HttpGet]
     public async Task<IActionResult> Listar([FromQuery] int? turmaId, CancellationToken ct)
@@ -42,4 +47,8 @@ public class ProgramacoesController : ControllerBase
         await _programacoes.RemoverAsync(id, ct);
         return NoContent();
     }
+
+    [HttpPost("{id:int}/gerar-previa")]
+    public async Task<IActionResult> GerarPrevia(int id, CancellationToken ct)
+        => Ok(await _geracao.GerarPreviaAsync(id, ct));
 }

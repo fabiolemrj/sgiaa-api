@@ -55,6 +55,8 @@ builder.Services.AddScoped<IPerfilPermissaoService, PerfilPermissaoService>();
 builder.Services.AddScoped<IProgramacaoService, ProgramacaoService>();
 builder.Services.AddScoped<IEncontroService, EncontroService>();
 builder.Services.AddScoped<IAgendaService, AgendaService>();
+builder.Services.AddScoped<ScheduleConflictValidator>();
+builder.Services.AddScoped<ICalendarGenerationService, CalendarGenerationService>();
 
 // Autenticação JWT
 var jwtOptions = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>()

@@ -29,6 +29,7 @@ public static class DependencyInjection
         services.AddScoped(typeof(IRepository<>), typeof(EfRepository<>));
         services.AddScoped<IAmbienteRecursoRepository, AmbienteRecursoRepository>();
         services.AddScoped<IAgendaRepository, AgendaRepository>();
+        services.AddScoped<ICalendarioQueryRepository, CalendarioQueryRepository>();
 
         return services;
     }
