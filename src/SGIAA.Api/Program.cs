@@ -1,12 +1,14 @@
 using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using SGIAA.Api.Authorization;
 using SGIAA.Api.Exceptions;
 using SGIAA.Application.Auth;
 using SGIAA.Application.Options;
 using SGIAA.Infrastructure;
+using SGIAA.Infrastructure.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -74,6 +76,24 @@ if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI();
+
+    // Inicialização do banco (somente desenvolvimento; produção usa estratégia controlada)
+    using var scope = app.Services.CreateScope();
+    var db = scope.ServiceProvider.GetRequiredService<SgiaaDbContext>();
+    var logger = scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger("DatabaseInitializer");
+
+    try
+    {
+        await db.Database.MigrateAsync();
+        await DatabaseSeeder.SeedAsync(
+            scope.ServiceProvider,
+            app.Configuration["Seed:AdminEmail"],
+            app.Configuration["Seed:AdminPassword"]);
+    }
+    catch (Exception ex)
+    {
+        logger.LogWarning(ex, "Não foi possível inicializar o banco de dados. Verifique a conexão MySQL.");
+    }
 }
 
 app.UseExceptionHandler();
