@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using SGIAA.Api.Authorization;
 using SGIAA.Api.Exceptions;
+using SGIAA.Application.Academico;
 using SGIAA.Application.Ambientes;
 using SGIAA.Application.Auth;
 using SGIAA.Application.Cursos;
@@ -37,6 +38,7 @@ builder.Services.AddScoped<IInstrutorDisponibilidadeService, InstrutorDisponibil
 builder.Services.AddScoped<IInstrutorDisciplinaAptidaoService, InstrutorDisciplinaAptidaoService>();
 builder.Services.AddScoped<IModuloService, ModuloService>();
 builder.Services.AddScoped<IDisciplinaService, DisciplinaService>();
+builder.Services.AddScoped<IDisciplinaSequenciaService, DisciplinaSequenciaService>();
 builder.Services.AddScoped<IAmbienteService, AmbienteService>();
 builder.Services.AddScoped<IRecursoService, RecursoService>();
 builder.Services.AddScoped<IAmbienteRecursoService, AmbienteRecursoService>();

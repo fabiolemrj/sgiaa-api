@@ -19,8 +19,23 @@ public class DisciplinaSequencia : BaseEntity
 
     public DisciplinaSequencia(int cursoId, int disciplinaId, int ordem)
     {
+        if (ordem <= 0)
+        {
+            throw new ArgumentException("A ordem deve ser um inteiro positivo.", nameof(ordem));
+        }
+
         CursoId = cursoId;
         DisciplinaId = disciplinaId;
+        Ordem = ordem;
+    }
+
+    public void AlterarOrdem(int ordem)
+    {
+        if (ordem <= 0)
+        {
+            throw new ArgumentException("A ordem deve ser um inteiro positivo.", nameof(ordem));
+        }
+
         Ordem = ordem;
     }
 }
