@@ -1,6 +1,11 @@
 using Microsoft.EntityFrameworkCore;
+using SGIAA.Domain.Academico;
+using SGIAA.Domain.Ambientes;
 using SGIAA.Domain.Audit;
+using SGIAA.Domain.Calendario;
 using SGIAA.Domain.Identity;
+using SGIAA.Domain.Instrutores;
+using SGIAA.Domain.Turmas;
 
 namespace SGIAA.Infrastructure.Persistence;
 
@@ -17,6 +22,24 @@ public class SgiaaDbContext : DbContext
     public DbSet<PerfilPermissao> PerfilPermissoes => Set<PerfilPermissao>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<AuditoriaEvento> AuditoriaEventos => Set<AuditoriaEvento>();
+    public DbSet<Instrutor> Instrutores => Set<Instrutor>();
+    public DbSet<InstrutorFormacao> InstrutorFormacoes => Set<InstrutorFormacao>();
+    public DbSet<InstrutorCurso> InstrutorCursos => Set<InstrutorCurso>();
+    public DbSet<InstrutorCertificacao> InstrutorCertificacoes => Set<InstrutorCertificacao>();
+    public DbSet<InstrutorExperiencia> InstrutorExperiencias => Set<InstrutorExperiencia>();
+    public DbSet<InstrutorQualificacao> InstrutorQualificacoes => Set<InstrutorQualificacao>();
+    public DbSet<InstrutorDisponibilidade> InstrutorDisponibilidades => Set<InstrutorDisponibilidade>();
+    public DbSet<InstrutorDisciplinaAptidao> InstrutorDisciplinaAptidoes => Set<InstrutorDisciplinaAptidao>();
+    public DbSet<Curso> Cursos => Set<Curso>();
+    public DbSet<Modulo> Modulos => Set<Modulo>();
+    public DbSet<Disciplina> Disciplinas => Set<Disciplina>();
+    public DbSet<DisciplinaSequencia> DisciplinaSequencias => Set<DisciplinaSequencia>();
+    public DbSet<Ambiente> Ambientes => Set<Ambiente>();
+    public DbSet<Recurso> Recursos => Set<Recurso>();
+    public DbSet<AmbienteRecurso> AmbienteRecursos => Set<AmbienteRecurso>();
+    public DbSet<Turma> Turmas => Set<Turma>();
+    public DbSet<PeriodoLetivo> PeriodosLetivos => Set<PeriodoLetivo>();
+    public DbSet<FeriadoRecesso> FeriadosRecessos => Set<FeriadoRecesso>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -83,6 +106,152 @@ public class SgiaaDbContext : DbContext
             e.Property(a => a.Resultado).HasMaxLength(200);
             e.Property(a => a.CorrelacaoId).HasMaxLength(100);
             e.HasIndex(a => new { a.Modulo, a.DataHoraUtc });
+        });
+
+        modelBuilder.Entity<Instrutor>(e =>
+        {
+            e.ToTable("instrutor");
+            e.Property(i => i.NomeCompleto).HasMaxLength(200).IsRequired();
+            e.Property(i => i.TelefonePessoal).HasMaxLength(30);
+            e.Property(i => i.TelefoneAdicional).HasMaxLength(30);
+            e.Property(i => i.EmailPessoal).HasMaxLength(255);
+            e.Property(i => i.EmailCorporativo).HasMaxLength(255);
+            e.Property(i => i.Escolaridade).HasMaxLength(100);
+        });
+
+        modelBuilder.Entity<InstrutorFormacao>(e =>
+        {
+            e.ToTable("instrutor_formacao");
+            e.Property(x => x.Titulo).HasMaxLength(200).IsRequired();
+            e.Property(x => x.Instituicao).HasMaxLength(200);
+            e.Property(x => x.Descricao).HasMaxLength(1000);
+            e.HasOne(x => x.Instrutor).WithMany().HasForeignKey(x => x.InstrutorId);
+        });
+
+        modelBuilder.Entity<InstrutorCurso>(e =>
+        {
+            e.ToTable("instrutor_curso");
+            e.Property(x => x.Nome).HasMaxLength(200).IsRequired();
+            e.Property(x => x.Instituicao).HasMaxLength(200);
+            e.Property(x => x.Descricao).HasMaxLength(1000);
+            e.HasOne(x => x.Instrutor).WithMany().HasForeignKey(x => x.InstrutorId);
+        });
+
+        modelBuilder.Entity<InstrutorCertificacao>(e =>
+        {
+            e.ToTable("instrutor_certificacao");
+            e.Property(x => x.Nome).HasMaxLength(200).IsRequired();
+            e.Property(x => x.Instituicao).HasMaxLength(200);
+            e.Property(x => x.Descricao).HasMaxLength(1000);
+            e.HasOne(x => x.Instrutor).WithMany().HasForeignKey(x => x.InstrutorId);
+        });
+
+        modelBuilder.Entity<InstrutorExperiencia>(e =>
+        {
+            e.ToTable("instrutor_experiencia");
+            e.Property(x => x.Titulo).HasMaxLength(200).IsRequired();
+            e.Property(x => x.Instituicao).HasMaxLength(200);
+            e.Property(x => x.Descricao).HasMaxLength(1000);
+            e.HasOne(x => x.Instrutor).WithMany().HasForeignKey(x => x.InstrutorId);
+        });
+
+        modelBuilder.Entity<InstrutorQualificacao>(e =>
+        {
+            e.ToTable("instrutor_qualificacao");
+            e.Property(x => x.Nome).HasMaxLength(200).IsRequired();
+            e.Property(x => x.Instituicao).HasMaxLength(200);
+            e.Property(x => x.Descricao).HasMaxLength(1000);
+            e.HasOne(x => x.Instrutor).WithMany().HasForeignKey(x => x.InstrutorId);
+        });
+
+        modelBuilder.Entity<InstrutorDisponibilidade>(e =>
+        {
+            e.ToTable("instrutor_disponibilidade");
+            e.HasOne(x => x.Instrutor).WithMany(i => i.Disponibilidades).HasForeignKey(x => x.InstrutorId);
+        });
+
+        modelBuilder.Entity<InstrutorDisciplinaAptidao>(e =>
+        {
+            e.ToTable("instrutor_disciplina_aptidao");
+            e.HasIndex(x => new { x.InstrutorId, x.DisciplinaId }).IsUnique();
+            e.HasOne(x => x.Instrutor).WithMany().HasForeignKey(x => x.InstrutorId);
+            e.HasOne(x => x.Disciplina).WithMany().HasForeignKey(x => x.DisciplinaId);
+        });
+
+        modelBuilder.Entity<Curso>(e =>
+        {
+            e.ToTable("curso");
+            e.Property(c => c.Nome).HasMaxLength(200).IsRequired();
+            e.Property(c => c.Descricao).HasMaxLength(1000);
+        });
+
+        modelBuilder.Entity<Modulo>(e =>
+        {
+            e.ToTable("modulo");
+            e.Property(m => m.Nome).HasMaxLength(200).IsRequired();
+            e.Property(m => m.Descricao).HasMaxLength(1000);
+            e.HasOne(m => m.Curso).WithMany(c => c.Modulos).HasForeignKey(m => m.CursoId);
+        });
+
+        modelBuilder.Entity<Disciplina>(e =>
+        {
+            e.ToTable("disciplina");
+            e.Property(d => d.Nome).HasMaxLength(200).IsRequired();
+            e.Property(d => d.Descricao).HasMaxLength(1000);
+            e.HasOne(d => d.Modulo).WithMany(m => m.Disciplinas).HasForeignKey(d => d.ModuloId);
+        });
+
+        modelBuilder.Entity<DisciplinaSequencia>(e =>
+        {
+            e.ToTable("disciplina_sequencia");
+            e.HasIndex(x => new { x.CursoId, x.DisciplinaId }).IsUnique();
+            e.HasOne(x => x.Curso).WithMany().HasForeignKey(x => x.CursoId);
+            e.HasOne(x => x.Disciplina).WithMany().HasForeignKey(x => x.DisciplinaId);
+        });
+
+        modelBuilder.Entity<Ambiente>(e =>
+        {
+            e.ToTable("ambiente");
+            e.Property(a => a.Nome).HasMaxLength(200).IsRequired();
+            e.Property(a => a.Descricao).HasMaxLength(1000);
+        });
+
+        modelBuilder.Entity<Recurso>(e =>
+        {
+            e.ToTable("recurso");
+            e.Property(r => r.Nome).HasMaxLength(100).IsRequired();
+            e.HasIndex(r => r.Nome).IsUnique();
+        });
+
+        modelBuilder.Entity<AmbienteRecurso>(e =>
+        {
+            e.ToTable("ambiente_recurso");
+            e.HasKey(x => new { x.AmbienteId, x.RecursoId });
+            e.HasOne(x => x.Ambiente).WithMany(a => a.Recursos).HasForeignKey(x => x.AmbienteId);
+            e.HasOne(x => x.Recurso).WithMany(r => r.Ambientes).HasForeignKey(x => x.RecursoId);
+        });
+
+        modelBuilder.Entity<Turma>(e =>
+        {
+            e.ToTable("turma");
+            e.Property(t => t.Codigo).HasMaxLength(50).IsRequired();
+            e.HasIndex(t => t.Codigo).IsUnique();
+            e.HasOne(t => t.Curso).WithMany().HasForeignKey(t => t.CursoId);
+            e.HasOne(t => t.PeriodoLetivo).WithMany(p => p.Turmas).HasForeignKey(t => t.PeriodoLetivoId);
+        });
+
+        modelBuilder.Entity<PeriodoLetivo>(e =>
+        {
+            e.ToTable("periodo_letivo");
+            e.Property(p => p.Nome).HasMaxLength(100).IsRequired();
+        });
+
+        modelBuilder.Entity<FeriadoRecesso>(e =>
+        {
+            e.ToTable("feriado_recesso");
+            e.Property(f => f.Nome).HasMaxLength(200).IsRequired();
+            e.Property(f => f.Descricao).HasMaxLength(1000);
+            e.HasIndex(f => f.DataInicio);
         });
 
         SnakeCaseNamingConvention.Apply(modelBuilder);

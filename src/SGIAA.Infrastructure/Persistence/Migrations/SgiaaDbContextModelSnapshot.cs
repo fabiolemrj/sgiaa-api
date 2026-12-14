@@ -19,6 +19,230 @@ namespace SGIAA.Infrastructure.Persistence.Migrations
                 .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 64);
 
+            modelBuilder.Entity("SGIAA.Domain.Academico.Curso", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("id");
+
+                    b.Property<int>("CargaHorariaTotal")
+                        .HasColumnType("int")
+                        .HasColumnName("carga_horaria_total");
+
+                    b.Property<string>("Descricao")
+                        .HasMaxLength(1000)
+                        .HasColumnType("varchar(1000)")
+                        .HasColumnName("descricao");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)")
+                        .HasColumnName("nome");
+
+                    b.Property<int>("Situacao")
+                        .HasColumnType("int")
+                        .HasColumnName("situacao");
+
+                    b.HasKey("Id")
+                        .HasName("pk_curso");
+
+                    b.ToTable("curso", (string)null);
+                });
+
+            modelBuilder.Entity("SGIAA.Domain.Academico.Disciplina", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("id");
+
+                    b.Property<int>("CargaHoraria")
+                        .HasColumnType("int")
+                        .HasColumnName("carga_horaria");
+
+                    b.Property<string>("Descricao")
+                        .HasMaxLength(1000)
+                        .HasColumnType("varchar(1000)")
+                        .HasColumnName("descricao");
+
+                    b.Property<int?>("DuracaoEspecificaMinutos")
+                        .HasColumnType("int")
+                        .HasColumnName("duracao_especifica_minutos");
+
+                    b.Property<int?>("DuracaoPadraoMinutos")
+                        .HasColumnType("int")
+                        .HasColumnName("duracao_padrao_minutos");
+
+                    b.Property<int>("ModuloId")
+                        .HasColumnType("int")
+                        .HasColumnName("modulo_id");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)")
+                        .HasColumnName("nome");
+
+                    b.Property<int>("Situacao")
+                        .HasColumnType("int")
+                        .HasColumnName("situacao");
+
+                    b.HasKey("Id")
+                        .HasName("pk_disciplina");
+
+                    b.HasIndex("ModuloId")
+                        .HasDatabaseName("ix_disciplina_modulo_id");
+
+                    b.ToTable("disciplina", (string)null);
+                });
+
+            modelBuilder.Entity("SGIAA.Domain.Academico.DisciplinaSequencia", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("id");
+
+                    b.Property<int>("CursoId")
+                        .HasColumnType("int")
+                        .HasColumnName("curso_id");
+
+                    b.Property<int>("DisciplinaId")
+                        .HasColumnType("int")
+                        .HasColumnName("disciplina_id");
+
+                    b.Property<int>("Ordem")
+                        .HasColumnType("int")
+                        .HasColumnName("ordem");
+
+                    b.HasKey("Id")
+                        .HasName("pk_disciplina_sequencia");
+
+                    b.HasIndex("DisciplinaId")
+                        .HasDatabaseName("ix_disciplina_sequencia_disciplina_id");
+
+                    b.HasIndex("CursoId", "DisciplinaId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_disciplina_sequencia_curso_id_disciplina_id");
+
+                    b.ToTable("disciplina_sequencia", (string)null);
+                });
+
+            modelBuilder.Entity("SGIAA.Domain.Academico.Modulo", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("id");
+
+                    b.Property<int>("CursoId")
+                        .HasColumnType("int")
+                        .HasColumnName("curso_id");
+
+                    b.Property<string>("Descricao")
+                        .HasMaxLength(1000)
+                        .HasColumnType("varchar(1000)")
+                        .HasColumnName("descricao");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)")
+                        .HasColumnName("nome");
+
+                    b.Property<int>("Ordem")
+                        .HasColumnType("int")
+                        .HasColumnName("ordem");
+
+                    b.Property<int>("Situacao")
+                        .HasColumnType("int")
+                        .HasColumnName("situacao");
+
+                    b.HasKey("Id")
+                        .HasName("pk_modulo");
+
+                    b.HasIndex("CursoId")
+                        .HasDatabaseName("ix_modulo_curso_id");
+
+                    b.ToTable("modulo", (string)null);
+                });
+
+            modelBuilder.Entity("SGIAA.Domain.Ambientes.Ambiente", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("id");
+
+                    b.Property<int>("CapacidadeMaxima")
+                        .HasColumnType("int")
+                        .HasColumnName("capacidade_maxima");
+
+                    b.Property<string>("Descricao")
+                        .HasMaxLength(1000)
+                        .HasColumnType("varchar(1000)")
+                        .HasColumnName("descricao");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)")
+                        .HasColumnName("nome");
+
+                    b.Property<int>("Situacao")
+                        .HasColumnType("int")
+                        .HasColumnName("situacao");
+
+                    b.HasKey("Id")
+                        .HasName("pk_ambiente");
+
+                    b.ToTable("ambiente", (string)null);
+                });
+
+            modelBuilder.Entity("SGIAA.Domain.Ambientes.AmbienteRecurso", b =>
+                {
+                    b.Property<int>("AmbienteId")
+                        .HasColumnType("int")
+                        .HasColumnName("ambiente_id");
+
+                    b.Property<int>("RecursoId")
+                        .HasColumnType("int")
+                        .HasColumnName("recurso_id");
+
+                    b.HasKey("AmbienteId", "RecursoId")
+                        .HasName("pk_ambiente_recurso");
+
+                    b.HasIndex("RecursoId")
+                        .HasDatabaseName("ix_ambiente_recurso_recurso_id");
+
+                    b.ToTable("ambiente_recurso", (string)null);
+                });
+
+            modelBuilder.Entity("SGIAA.Domain.Ambientes.Recurso", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)")
+                        .HasColumnName("nome");
+
+                    b.HasKey("Id")
+                        .HasName("pk_recurso");
+
+                    b.HasIndex("Nome")
+                        .IsUnique()
+                        .HasDatabaseName("ix_recurso_nome");
+
+                    b.ToTable("recurso", (string)null);
+                });
+
             modelBuilder.Entity("SGIAA.Domain.Audit.AuditoriaEvento", b =>
                 {
                     b.Property<int>("Id")
@@ -85,6 +309,41 @@ namespace SGIAA.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_auditoria_evento_modulo_data_hora_utc");
 
                     b.ToTable("auditoria_evento", (string)null);
+                });
+
+            modelBuilder.Entity("SGIAA.Domain.Calendario.FeriadoRecesso", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("id");
+
+                    b.Property<DateOnly?>("DataFim")
+                        .HasColumnType("date")
+                        .HasColumnName("data_fim");
+
+                    b.Property<DateOnly>("DataInicio")
+                        .HasColumnType("date")
+                        .HasColumnName("data_inicio");
+
+                    b.Property<string>("Descricao")
+                        .HasMaxLength(1000)
+                        .HasColumnType("varchar(1000)")
+                        .HasColumnName("descricao");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)")
+                        .HasColumnName("nome");
+
+                    b.HasKey("Id")
+                        .HasName("pk_feriado_recesso");
+
+                    b.HasIndex("DataInicio")
+                        .HasDatabaseName("ix_feriado_recesso_data_inicio");
+
+                    b.ToTable("feriado_recesso", (string)null);
                 });
 
             modelBuilder.Entity("SGIAA.Domain.Identity.Perfil", b =>
@@ -271,6 +530,496 @@ namespace SGIAA.Infrastructure.Persistence.Migrations
                     b.ToTable("usuario_perfil", (string)null);
                 });
 
+            modelBuilder.Entity("SGIAA.Domain.Instrutores.Instrutor", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("id");
+
+                    b.Property<string>("EmailCorporativo")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)")
+                        .HasColumnName("email_corporativo");
+
+                    b.Property<string>("EmailPessoal")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)")
+                        .HasColumnName("email_pessoal");
+
+                    b.Property<string>("Escolaridade")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)")
+                        .HasColumnName("escolaridade");
+
+                    b.Property<string>("NomeCompleto")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)")
+                        .HasColumnName("nome_completo");
+
+                    b.Property<bool>("PossuiCertificacoes")
+                        .HasColumnType("tinyint(1)")
+                        .HasColumnName("possui_certificacoes");
+
+                    b.Property<int>("Situacao")
+                        .HasColumnType("int")
+                        .HasColumnName("situacao");
+
+                    b.Property<string>("TelefoneAdicional")
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)")
+                        .HasColumnName("telefone_adicional");
+
+                    b.Property<string>("TelefonePessoal")
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)")
+                        .HasColumnName("telefone_pessoal");
+
+                    b.HasKey("Id")
+                        .HasName("pk_instrutor");
+
+                    b.ToTable("instrutor", (string)null);
+                });
+
+            modelBuilder.Entity("SGIAA.Domain.Instrutores.InstrutorCertificacao", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("id");
+
+                    b.Property<int?>("CargaHoraria")
+                        .HasColumnType("int")
+                        .HasColumnName("carga_horaria");
+
+                    b.Property<DateOnly?>("DataConclusao")
+                        .HasColumnType("date")
+                        .HasColumnName("data_conclusao");
+
+                    b.Property<string>("Descricao")
+                        .HasMaxLength(1000)
+                        .HasColumnType("varchar(1000)")
+                        .HasColumnName("descricao");
+
+                    b.Property<string>("Instituicao")
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)")
+                        .HasColumnName("instituicao");
+
+                    b.Property<int>("InstrutorId")
+                        .HasColumnType("int")
+                        .HasColumnName("instrutor_id");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)")
+                        .HasColumnName("nome");
+
+                    b.HasKey("Id")
+                        .HasName("pk_instrutor_certificacao");
+
+                    b.HasIndex("InstrutorId")
+                        .HasDatabaseName("ix_instrutor_certificacao_instrutor_id");
+
+                    b.ToTable("instrutor_certificacao", (string)null);
+                });
+
+            modelBuilder.Entity("SGIAA.Domain.Instrutores.InstrutorCurso", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("id");
+
+                    b.Property<int?>("CargaHoraria")
+                        .HasColumnType("int")
+                        .HasColumnName("carga_horaria");
+
+                    b.Property<DateOnly?>("DataConclusao")
+                        .HasColumnType("date")
+                        .HasColumnName("data_conclusao");
+
+                    b.Property<string>("Descricao")
+                        .HasMaxLength(1000)
+                        .HasColumnType("varchar(1000)")
+                        .HasColumnName("descricao");
+
+                    b.Property<string>("Instituicao")
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)")
+                        .HasColumnName("instituicao");
+
+                    b.Property<int>("InstrutorId")
+                        .HasColumnType("int")
+                        .HasColumnName("instrutor_id");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)")
+                        .HasColumnName("nome");
+
+                    b.HasKey("Id")
+                        .HasName("pk_instrutor_curso");
+
+                    b.HasIndex("InstrutorId")
+                        .HasDatabaseName("ix_instrutor_curso_instrutor_id");
+
+                    b.ToTable("instrutor_curso", (string)null);
+                });
+
+            modelBuilder.Entity("SGIAA.Domain.Instrutores.InstrutorDisciplinaAptidao", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("id");
+
+                    b.Property<int>("DisciplinaId")
+                        .HasColumnType("int")
+                        .HasColumnName("disciplina_id");
+
+                    b.Property<int>("InstrutorId")
+                        .HasColumnType("int")
+                        .HasColumnName("instrutor_id");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int")
+                        .HasColumnName("status");
+
+                    b.HasKey("Id")
+                        .HasName("pk_instrutor_disciplina_aptidao");
+
+                    b.HasIndex("DisciplinaId")
+                        .HasDatabaseName("ix_instrutor_disciplina_aptidao_disciplina_id");
+
+                    b.HasIndex("InstrutorId", "DisciplinaId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_instrutor_disciplina_aptidao_instrutor_id_disciplina_id");
+
+                    b.ToTable("instrutor_disciplina_aptidao", (string)null);
+                });
+
+            modelBuilder.Entity("SGIAA.Domain.Instrutores.InstrutorDisponibilidade", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("id");
+
+                    b.Property<int>("DiaSemana")
+                        .HasColumnType("int")
+                        .HasColumnName("dia_semana");
+
+                    b.Property<TimeOnly>("HoraFim")
+                        .HasColumnType("time")
+                        .HasColumnName("hora_fim");
+
+                    b.Property<TimeOnly>("HoraInicio")
+                        .HasColumnType("time")
+                        .HasColumnName("hora_inicio");
+
+                    b.Property<int>("InstrutorId")
+                        .HasColumnType("int")
+                        .HasColumnName("instrutor_id");
+
+                    b.Property<int>("PeriodoDia")
+                        .HasColumnType("int")
+                        .HasColumnName("periodo_dia");
+
+                    b.HasKey("Id")
+                        .HasName("pk_instrutor_disponibilidade");
+
+                    b.HasIndex("InstrutorId")
+                        .HasDatabaseName("ix_instrutor_disponibilidade_instrutor_id");
+
+                    b.ToTable("instrutor_disponibilidade", (string)null);
+                });
+
+            modelBuilder.Entity("SGIAA.Domain.Instrutores.InstrutorExperiencia", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("id");
+
+                    b.Property<int?>("CargaHoraria")
+                        .HasColumnType("int")
+                        .HasColumnName("carga_horaria");
+
+                    b.Property<DateOnly?>("DataConclusao")
+                        .HasColumnType("date")
+                        .HasColumnName("data_conclusao");
+
+                    b.Property<string>("Descricao")
+                        .HasMaxLength(1000)
+                        .HasColumnType("varchar(1000)")
+                        .HasColumnName("descricao");
+
+                    b.Property<string>("Instituicao")
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)")
+                        .HasColumnName("instituicao");
+
+                    b.Property<int>("InstrutorId")
+                        .HasColumnType("int")
+                        .HasColumnName("instrutor_id");
+
+                    b.Property<string>("Titulo")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)")
+                        .HasColumnName("titulo");
+
+                    b.HasKey("Id")
+                        .HasName("pk_instrutor_experiencia");
+
+                    b.HasIndex("InstrutorId")
+                        .HasDatabaseName("ix_instrutor_experiencia_instrutor_id");
+
+                    b.ToTable("instrutor_experiencia", (string)null);
+                });
+
+            modelBuilder.Entity("SGIAA.Domain.Instrutores.InstrutorFormacao", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("id");
+
+                    b.Property<int?>("CargaHoraria")
+                        .HasColumnType("int")
+                        .HasColumnName("carga_horaria");
+
+                    b.Property<DateOnly?>("DataConclusao")
+                        .HasColumnType("date")
+                        .HasColumnName("data_conclusao");
+
+                    b.Property<string>("Descricao")
+                        .HasMaxLength(1000)
+                        .HasColumnType("varchar(1000)")
+                        .HasColumnName("descricao");
+
+                    b.Property<string>("Instituicao")
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)")
+                        .HasColumnName("instituicao");
+
+                    b.Property<int>("InstrutorId")
+                        .HasColumnType("int")
+                        .HasColumnName("instrutor_id");
+
+                    b.Property<string>("Titulo")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)")
+                        .HasColumnName("titulo");
+
+                    b.HasKey("Id")
+                        .HasName("pk_instrutor_formacao");
+
+                    b.HasIndex("InstrutorId")
+                        .HasDatabaseName("ix_instrutor_formacao_instrutor_id");
+
+                    b.ToTable("instrutor_formacao", (string)null);
+                });
+
+            modelBuilder.Entity("SGIAA.Domain.Instrutores.InstrutorQualificacao", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("id");
+
+                    b.Property<int?>("CargaHoraria")
+                        .HasColumnType("int")
+                        .HasColumnName("carga_horaria");
+
+                    b.Property<DateOnly?>("DataConclusao")
+                        .HasColumnType("date")
+                        .HasColumnName("data_conclusao");
+
+                    b.Property<string>("Descricao")
+                        .HasMaxLength(1000)
+                        .HasColumnType("varchar(1000)")
+                        .HasColumnName("descricao");
+
+                    b.Property<string>("Instituicao")
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)")
+                        .HasColumnName("instituicao");
+
+                    b.Property<int>("InstrutorId")
+                        .HasColumnType("int")
+                        .HasColumnName("instrutor_id");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)")
+                        .HasColumnName("nome");
+
+                    b.HasKey("Id")
+                        .HasName("pk_instrutor_qualificacao");
+
+                    b.HasIndex("InstrutorId")
+                        .HasDatabaseName("ix_instrutor_qualificacao_instrutor_id");
+
+                    b.ToTable("instrutor_qualificacao", (string)null);
+                });
+
+            modelBuilder.Entity("SGIAA.Domain.Turmas.PeriodoLetivo", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("id");
+
+                    b.Property<DateOnly>("DataFinal")
+                        .HasColumnType("date")
+                        .HasColumnName("data_final");
+
+                    b.Property<DateOnly>("DataInicial")
+                        .HasColumnType("date")
+                        .HasColumnName("data_inicial");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)")
+                        .HasColumnName("nome");
+
+                    b.Property<int>("Situacao")
+                        .HasColumnType("int")
+                        .HasColumnName("situacao");
+
+                    b.HasKey("Id")
+                        .HasName("pk_periodo_letivo");
+
+                    b.ToTable("periodo_letivo", (string)null);
+                });
+
+            modelBuilder.Entity("SGIAA.Domain.Turmas.Turma", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Codigo")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)")
+                        .HasColumnName("codigo");
+
+                    b.Property<int>("CursoId")
+                        .HasColumnType("int")
+                        .HasColumnName("curso_id");
+
+                    b.Property<DateOnly>("DataFim")
+                        .HasColumnType("date")
+                        .HasColumnName("data_fim");
+
+                    b.Property<DateOnly>("DataInicio")
+                        .HasColumnType("date")
+                        .HasColumnName("data_inicio");
+
+                    b.Property<int?>("PeriodoLetivoId")
+                        .HasColumnType("int")
+                        .HasColumnName("periodo_letivo_id");
+
+                    b.Property<int>("QuantidadeAlunos")
+                        .HasColumnType("int")
+                        .HasColumnName("quantidade_alunos");
+
+                    b.Property<int>("Situacao")
+                        .HasColumnType("int")
+                        .HasColumnName("situacao");
+
+                    b.HasKey("Id")
+                        .HasName("pk_turma");
+
+                    b.HasIndex("Codigo")
+                        .IsUnique()
+                        .HasDatabaseName("ix_turma_codigo");
+
+                    b.HasIndex("CursoId")
+                        .HasDatabaseName("ix_turma_curso_id");
+
+                    b.HasIndex("PeriodoLetivoId")
+                        .HasDatabaseName("ix_turma_periodo_letivo_id");
+
+                    b.ToTable("turma", (string)null);
+                });
+
+            modelBuilder.Entity("SGIAA.Domain.Academico.Disciplina", b =>
+                {
+                    b.HasOne("SGIAA.Domain.Academico.Modulo", "Modulo")
+                        .WithMany("Disciplinas")
+                        .HasForeignKey("ModuloId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_disciplina_modulo_modulo_id");
+
+                    b.Navigation("Modulo");
+                });
+
+            modelBuilder.Entity("SGIAA.Domain.Academico.DisciplinaSequencia", b =>
+                {
+                    b.HasOne("SGIAA.Domain.Academico.Curso", "Curso")
+                        .WithMany()
+                        .HasForeignKey("CursoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_disciplina_sequencia_curso_curso_id");
+
+                    b.HasOne("SGIAA.Domain.Academico.Disciplina", "Disciplina")
+                        .WithMany()
+                        .HasForeignKey("DisciplinaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_disciplina_sequencia_disciplina_disciplina_id");
+
+                    b.Navigation("Curso");
+
+                    b.Navigation("Disciplina");
+                });
+
+            modelBuilder.Entity("SGIAA.Domain.Academico.Modulo", b =>
+                {
+                    b.HasOne("SGIAA.Domain.Academico.Curso", "Curso")
+                        .WithMany("Modulos")
+                        .HasForeignKey("CursoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_modulo_curso_curso_id");
+
+                    b.Navigation("Curso");
+                });
+
+            modelBuilder.Entity("SGIAA.Domain.Ambientes.AmbienteRecurso", b =>
+                {
+                    b.HasOne("SGIAA.Domain.Ambientes.Ambiente", "Ambiente")
+                        .WithMany("Recursos")
+                        .HasForeignKey("AmbienteId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_ambiente_recurso_ambiente_ambiente_id");
+
+                    b.HasOne("SGIAA.Domain.Ambientes.Recurso", "Recurso")
+                        .WithMany("Ambientes")
+                        .HasForeignKey("RecursoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_ambiente_recurso_recurso_recurso_id");
+
+                    b.Navigation("Ambiente");
+
+                    b.Navigation("Recurso");
+                });
+
             modelBuilder.Entity("SGIAA.Domain.Identity.PerfilPermissao", b =>
                 {
                     b.HasOne("SGIAA.Domain.Identity.Perfil", "Perfil")
@@ -325,6 +1074,138 @@ namespace SGIAA.Infrastructure.Persistence.Migrations
                     b.Navigation("Usuario");
                 });
 
+            modelBuilder.Entity("SGIAA.Domain.Instrutores.InstrutorCertificacao", b =>
+                {
+                    b.HasOne("SGIAA.Domain.Instrutores.Instrutor", "Instrutor")
+                        .WithMany()
+                        .HasForeignKey("InstrutorId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_instrutor_certificacao_instrutor_instrutor_id");
+
+                    b.Navigation("Instrutor");
+                });
+
+            modelBuilder.Entity("SGIAA.Domain.Instrutores.InstrutorCurso", b =>
+                {
+                    b.HasOne("SGIAA.Domain.Instrutores.Instrutor", "Instrutor")
+                        .WithMany()
+                        .HasForeignKey("InstrutorId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_instrutor_curso_instrutor_instrutor_id");
+
+                    b.Navigation("Instrutor");
+                });
+
+            modelBuilder.Entity("SGIAA.Domain.Instrutores.InstrutorDisciplinaAptidao", b =>
+                {
+                    b.HasOne("SGIAA.Domain.Academico.Disciplina", "Disciplina")
+                        .WithMany()
+                        .HasForeignKey("DisciplinaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_instrutor_disciplina_aptidao_disciplina_disciplina_id");
+
+                    b.HasOne("SGIAA.Domain.Instrutores.Instrutor", "Instrutor")
+                        .WithMany()
+                        .HasForeignKey("InstrutorId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_instrutor_disciplina_aptidao_instrutor_instrutor_id");
+
+                    b.Navigation("Disciplina");
+
+                    b.Navigation("Instrutor");
+                });
+
+            modelBuilder.Entity("SGIAA.Domain.Instrutores.InstrutorDisponibilidade", b =>
+                {
+                    b.HasOne("SGIAA.Domain.Instrutores.Instrutor", "Instrutor")
+                        .WithMany("Disponibilidades")
+                        .HasForeignKey("InstrutorId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_instrutor_disponibilidade_instrutor_instrutor_id");
+
+                    b.Navigation("Instrutor");
+                });
+
+            modelBuilder.Entity("SGIAA.Domain.Instrutores.InstrutorExperiencia", b =>
+                {
+                    b.HasOne("SGIAA.Domain.Instrutores.Instrutor", "Instrutor")
+                        .WithMany()
+                        .HasForeignKey("InstrutorId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_instrutor_experiencia_instrutor_instrutor_id");
+
+                    b.Navigation("Instrutor");
+                });
+
+            modelBuilder.Entity("SGIAA.Domain.Instrutores.InstrutorFormacao", b =>
+                {
+                    b.HasOne("SGIAA.Domain.Instrutores.Instrutor", "Instrutor")
+                        .WithMany()
+                        .HasForeignKey("InstrutorId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_instrutor_formacao_instrutor_instrutor_id");
+
+                    b.Navigation("Instrutor");
+                });
+
+            modelBuilder.Entity("SGIAA.Domain.Instrutores.InstrutorQualificacao", b =>
+                {
+                    b.HasOne("SGIAA.Domain.Instrutores.Instrutor", "Instrutor")
+                        .WithMany()
+                        .HasForeignKey("InstrutorId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_instrutor_qualificacao_instrutor_instrutor_id");
+
+                    b.Navigation("Instrutor");
+                });
+
+            modelBuilder.Entity("SGIAA.Domain.Turmas.Turma", b =>
+                {
+                    b.HasOne("SGIAA.Domain.Academico.Curso", "Curso")
+                        .WithMany()
+                        .HasForeignKey("CursoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_turma_curso_curso_id");
+
+                    b.HasOne("SGIAA.Domain.Turmas.PeriodoLetivo", "PeriodoLetivo")
+                        .WithMany("Turmas")
+                        .HasForeignKey("PeriodoLetivoId")
+                        .HasConstraintName("fk_turma_periodo_letivo_periodo_letivo_id");
+
+                    b.Navigation("Curso");
+
+                    b.Navigation("PeriodoLetivo");
+                });
+
+            modelBuilder.Entity("SGIAA.Domain.Academico.Curso", b =>
+                {
+                    b.Navigation("Modulos");
+                });
+
+            modelBuilder.Entity("SGIAA.Domain.Academico.Modulo", b =>
+                {
+                    b.Navigation("Disciplinas");
+                });
+
+            modelBuilder.Entity("SGIAA.Domain.Ambientes.Ambiente", b =>
+                {
+                    b.Navigation("Recursos");
+                });
+
+            modelBuilder.Entity("SGIAA.Domain.Ambientes.Recurso", b =>
+                {
+                    b.Navigation("Ambientes");
+                });
+
             modelBuilder.Entity("SGIAA.Domain.Identity.Perfil", b =>
                 {
                     b.Navigation("Permissoes");
@@ -342,6 +1223,16 @@ namespace SGIAA.Infrastructure.Persistence.Migrations
                     b.Navigation("Perfis");
 
                     b.Navigation("RefreshTokens");
+                });
+
+            modelBuilder.Entity("SGIAA.Domain.Instrutores.Instrutor", b =>
+                {
+                    b.Navigation("Disponibilidades");
+                });
+
+            modelBuilder.Entity("SGIAA.Domain.Turmas.PeriodoLetivo", b =>
+                {
+                    b.Navigation("Turmas");
                 });
 #pragma warning restore 612, 618
         }
