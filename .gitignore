@@ -1,0 +1,68 @@
+# ===== .NET =====
+bin/
+obj/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+build/
+bld/
+[Bb]in/
+[Oo]bj/
+.vs/
+*.nupkg
+*.snupkg
+project.lock.json
+artifacts/
+packages/
+
+# ===== Angular / Node =====
+node_modules/
+dist/
+out-tsc/
+.temp/
+.angular/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.eslintcache
+.stylelintcache
+
+# ===== .NET MAUI =====
+*.apk
+*.aab
+*.ipa
+*.msix
+*.appx
+
+# ===== IDE / OS =====
+.idea/
+*.swp
+*.swo
+*~
+Thumbs.db
+.DS_Store
+*.userprefs
+
+# ===== Docker / env =====
+.env
+.env.*
+!.env.example
+docker-compose.override.yml
+
+# ===== Test / coverage =====
+[Tt]est[Rr]esult*/
+.coverage
+.coverage.*
+coverage/
+TestResults/
+*.trx
+
+# ===== Logs =====
+logs/
+*.log
