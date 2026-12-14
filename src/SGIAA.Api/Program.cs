@@ -6,6 +6,7 @@ using Microsoft.IdentityModel.Tokens;
 using SGIAA.Api.Authorization;
 using SGIAA.Api.Exceptions;
 using SGIAA.Application.Academico;
+using SGIAA.Application.Agenda;
 using SGIAA.Application.Ambientes;
 using SGIAA.Application.Auth;
 using SGIAA.Application.Cursos;
@@ -51,6 +52,9 @@ builder.Services.AddScoped<IPerfilService, PerfilService>();
 builder.Services.AddScoped<IPermissaoService, PermissaoService>();
 builder.Services.AddScoped<IUsuarioPerfilService, UsuarioPerfilService>();
 builder.Services.AddScoped<IPerfilPermissaoService, PerfilPermissaoService>();
+builder.Services.AddScoped<IProgramacaoService, ProgramacaoService>();
+builder.Services.AddScoped<IEncontroService, EncontroService>();
+builder.Services.AddScoped<IAgendaService, AgendaService>();
 
 // Autenticação JWT
 var jwtOptions = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>()

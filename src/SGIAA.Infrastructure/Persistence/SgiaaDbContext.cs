@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using SGIAA.Domain.Academico;
+using SGIAA.Domain.Agenda;
 using SGIAA.Domain.Ambientes;
 using SGIAA.Domain.Audit;
 using SGIAA.Domain.Calendario;
@@ -40,6 +41,9 @@ public class SgiaaDbContext : DbContext
     public DbSet<Turma> Turmas => Set<Turma>();
     public DbSet<PeriodoLetivo> PeriodosLetivos => Set<PeriodoLetivo>();
     public DbSet<FeriadoRecesso> FeriadosRecessos => Set<FeriadoRecesso>();
+    public DbSet<Programacao> Programacoes => Set<Programacao>();
+    public DbSet<Encontro> Encontros => Set<Encontro>();
+    public DbSet<EncontroHistorico> EncontroHistoricos => Set<EncontroHistorico>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -252,6 +256,41 @@ public class SgiaaDbContext : DbContext
             e.Property(f => f.Nome).HasMaxLength(200).IsRequired();
             e.Property(f => f.Descricao).HasMaxLength(1000);
             e.HasIndex(f => f.DataInicio);
+        });
+
+        modelBuilder.Entity<Programacao>(e =>
+        {
+            e.ToTable("programacao");
+            e.Property(p => p.DiasSemana)
+                .HasConversion(
+                    v => string.Join(",", v.Select(d => (int)d)),
+                    v => v.Split(',', StringSplitOptions.RemoveEmptyEntries)
+                        .Select(x => (SGIAA.Domain.Enums.DiaSemana)int.Parse(x))
+                        .ToList());
+            e.HasOne(p => p.Curso).WithMany().HasForeignKey(p => p.CursoId);
+            e.HasOne(p => p.Disciplina).WithMany().HasForeignKey(p => p.DisciplinaId);
+            e.HasOne(p => p.Turma).WithMany().HasForeignKey(p => p.TurmaId);
+            e.HasOne(p => p.Instrutor).WithMany().HasForeignKey(p => p.InstrutorId);
+            e.HasOne(p => p.Ambiente).WithMany().HasForeignKey(p => p.AmbienteId);
+            e.HasIndex(p => new { p.TurmaId, p.DataInicial, p.DataFinal });
+        });
+
+        modelBuilder.Entity<Encontro>(e =>
+        {
+            e.ToTable("encontro");
+            e.HasOne(x => x.Programacao).WithMany(p => p.Encontros).HasForeignKey(x => x.ProgramacaoId);
+            e.HasOne(x => x.Instrutor).WithMany().HasForeignKey(x => x.InstrutorId);
+            e.HasOne(x => x.Ambiente).WithMany().HasForeignKey(x => x.AmbienteId);
+            e.HasIndex(x => new { x.Data, x.InstrutorId });
+            e.HasIndex(x => x.Data);
+        });
+
+        modelBuilder.Entity<EncontroHistorico>(e =>
+        {
+            e.ToTable("encontro_historico");
+            e.Property(h => h.Descricao).HasMaxLength(1000).IsRequired();
+            e.HasOne(h => h.Encontro).WithMany(x => x.Historico).HasForeignKey(h => h.EncontroId);
+            e.HasIndex(h => h.EncontroId);
         });
 
         SnakeCaseNamingConvention.Apply(modelBuilder);

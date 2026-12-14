@@ -1,0 +1,45 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using SGIAA.Application.Agenda;
+using SGIAA.Application.Agenda.Dtos;
+
+namespace SGIAA.Api.Controllers;
+
+[ApiController]
+[Route("api/v1/programacoes")]
+[Authorize]
+public class ProgramacoesController : ControllerBase
+{
+    private readonly IProgramacaoService _programacoes;
+
+    public ProgramacoesController(IProgramacaoService programacoes) => _programacoes = programacoes;
+
+    [HttpGet]
+    public async Task<IActionResult> Listar([FromQuery] int? turmaId, CancellationToken ct)
+        => Ok(await _programacoes.ListarAsync(turmaId, ct));
+
+    [HttpGet("{id:int}")]
+    public async Task<IActionResult> ObterPorId(int id, CancellationToken ct)
+        => (await _programacoes.ObterPorIdAsync(id, ct)) is { } programacao ? Ok(programacao) : NotFound();
+
+    [HttpPost]
+    public async Task<IActionResult> Criar([FromBody] CriarProgramacaoRequest request, CancellationToken ct)
+    {
+        var programacao = await _programacoes.CriarAsync(request, ct);
+        return CreatedAtAction(nameof(ObterPorId), new { id = programacao.Id }, programacao);
+    }
+
+    [HttpPut("{id:int}")]
+    public async Task<IActionResult> Atualizar(int id, [FromBody] AtualizarProgramacaoRequest request, CancellationToken ct)
+    {
+        await _programacoes.AtualizarAsync(id, request, ct);
+        return NoContent();
+    }
+
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> Remover(int id, CancellationToken ct)
+    {
+        await _programacoes.RemoverAsync(id, ct);
+        return NoContent();
+    }
+}
