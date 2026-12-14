@@ -38,6 +38,8 @@ builder.Services.AddScoped<IInstrutorDisciplinaAptidaoService, InstrutorDiscipli
 builder.Services.AddScoped<IModuloService, ModuloService>();
 builder.Services.AddScoped<IDisciplinaService, DisciplinaService>();
 builder.Services.AddScoped<IAmbienteService, AmbienteService>();
+builder.Services.AddScoped<IRecursoService, RecursoService>();
+builder.Services.AddScoped<IAmbienteRecursoService, AmbienteRecursoService>();
 builder.Services.AddScoped<ITurmaService, TurmaService>();
 builder.Services.AddScoped<IPeriodoLetivoService, PeriodoLetivoService>();
 builder.Services.AddScoped<IFeriadoRecessoService, FeriadoRecessoService>();

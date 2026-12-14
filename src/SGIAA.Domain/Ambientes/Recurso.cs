@@ -15,4 +15,10 @@ public class Recurso : BaseEntity
         ArgumentException.ThrowIfNullOrWhiteSpace(nome);
         Nome = nome.Trim();
     }
+
+    public void Atualizar(string nome)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(nome);
+        Nome = nome.Trim();
+    }
 }

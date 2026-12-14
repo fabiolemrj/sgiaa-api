@@ -25,6 +25,7 @@ public static class DependencyInjection
         services.AddScoped<IAuditoriaService, AuditoriaService>();
 
         services.AddScoped(typeof(IRepository<>), typeof(EfRepository<>));
+        services.AddScoped<IAmbienteRecursoRepository, AmbienteRecursoRepository>();
 
         return services;
     }
