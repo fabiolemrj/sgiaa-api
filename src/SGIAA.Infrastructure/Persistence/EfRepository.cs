@@ -32,6 +32,12 @@ public class EfRepository<T> : IRepository<T> where T : BaseEntity
         return entity;
     }
 
+    public async Task AdicionarVariosAsync(IEnumerable<T> entities, CancellationToken ct = default)
+    {
+        await _set.AddRangeAsync(entities, ct);
+        await _db.SaveChangesAsync(ct);
+    }
+
     public async Task RemoverAsync(T entity, CancellationToken ct = default)
     {
         _set.Remove(entity);

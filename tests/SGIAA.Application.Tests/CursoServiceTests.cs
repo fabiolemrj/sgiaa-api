@@ -33,6 +33,18 @@ public class CursoServiceTests
             return Task.FromResult(entity);
         }
 
+        public Task AdicionarVariosAsync(IEnumerable<Curso> entities, CancellationToken ct = default)
+        {
+            foreach (var entity in entities)
+            {
+                SetId(entity, _nextId);
+                _cursos[_nextId] = entity;
+                _nextId++;
+            }
+
+            return Task.CompletedTask;
+        }
+
         public Task RemoverAsync(Curso entity, CancellationToken ct = default)
         {
             _cursos.Remove(entity.Id);

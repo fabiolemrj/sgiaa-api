@@ -33,6 +33,18 @@ public class UsuarioServiceTests
             return Task.FromResult(entity);
         }
 
+        public Task AdicionarVariosAsync(IEnumerable<Usuario> entities, CancellationToken ct = default)
+        {
+            foreach (var entity in entities)
+            {
+                SetId(entity, _nextId);
+                _usuarios[_nextId] = entity;
+                _nextId++;
+            }
+
+            return Task.CompletedTask;
+        }
+
         public Task RemoverAsync(Usuario entity, CancellationToken ct = default)
         {
             _usuarios.Remove(entity.Id);

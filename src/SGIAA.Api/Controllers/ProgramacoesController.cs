@@ -51,4 +51,12 @@ public class ProgramacoesController : ControllerBase
     [HttpPost("{id:int}/gerar-previa")]
     public async Task<IActionResult> GerarPrevia(int id, CancellationToken ct)
         => Ok(await _geracao.GerarPreviaAsync(id, ct));
+
+    [HttpPost("{id:int}/confirmar-geracao")]
+    public async Task<IActionResult> ConfirmarGeracao(int id, CancellationToken ct)
+        => Ok(await _geracao.ConfirmarGeracaoAsync(id, ct));
+
+    [HttpPost("{id:int}/recalcular-previa")]
+    public async Task<IActionResult> RecalcularPrevia(int id, CancellationToken ct)
+        => Ok(await _geracao.RecalcularPreviaAsync(id, ct));
 }

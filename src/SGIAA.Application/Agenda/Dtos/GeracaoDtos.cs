@@ -12,3 +12,13 @@ public record PreviaGeracaoResponse(
     List<PreviaEncontroItem> Encontros,
     List<string> Avisos,
     List<string> Erros);
+
+public record ConfirmacaoGeracaoResponse(int ProgramacaoId, int EncontrosGerados, List<int> EncontroIds);
+
+public record PreviaRecalculoResponse(
+    bool Completa,
+    List<PreviaEncontroItem> EncontrosFuturos,
+    int EncontrosRealizadosPreservados,
+    int EncontrosFuturosSubstituidos,
+    List<string> Avisos,
+    List<string> Erros);

@@ -14,12 +14,22 @@ public static class WorkloadCalculator
             throw new ArgumentException("A carga horária deve ser positiva.", nameof(cargaHorariaHoras));
         }
 
+        return CalcularDuracaoEncontrosPorMinutos(cargaHorariaHoras * 60, duracaoMinutos);
+    }
+
+    /// <summary>Divide a carga horária (em minutos) em durações de encontro (em minutos).</summary>
+    public static IReadOnlyList<int> CalcularDuracaoEncontrosPorMinutos(int cargaMinutos, int duracaoMinutos)
+    {
+        if (cargaMinutos <= 0)
+        {
+            throw new ArgumentException("A carga horária deve ser positiva.", nameof(cargaMinutos));
+        }
+
         if (duracaoMinutos <= 0)
         {
             throw new ArgumentException("A duração deve ser positiva.", nameof(duracaoMinutos));
         }
 
-        var cargaMinutos = cargaHorariaHoras * 60;
         var completos = cargaMinutos / duracaoMinutos;
         var restante = cargaMinutos % duracaoMinutos;
 

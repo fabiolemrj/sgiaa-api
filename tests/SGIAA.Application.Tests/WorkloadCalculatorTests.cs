@@ -34,4 +34,13 @@ public class WorkloadCalculatorTests
     {
         Assert.Equal(90, WorkloadCalculator.ResolverDuracaoAplicavel(180, 90));
     }
+
+    [Fact]
+    public void CalcularPorMinutos_CargaRestante_DeveGerarEncontros()
+    {
+        var duracoes = WorkloadCalculator.CalcularDuracaoEncontrosPorMinutos(180, 60);
+
+        Assert.Equal(3, duracoes.Count);
+        Assert.All(duracoes, d => Assert.Equal(60, d));
+    }
 }
