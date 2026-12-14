@@ -18,6 +18,7 @@ public class GlobalExceptionHandler : IExceptionHandler
         var (status, title) = exception switch
         {
             AutenticacaoException => (StatusCodes.Status401Unauthorized, "Falha de autenticação"),
+            NaoEncontradoException => (StatusCodes.Status404NotFound, "Não encontrado"),
             _ => (StatusCodes.Status500InternalServerError, "Erro interno do servidor")
         };
 

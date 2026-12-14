@@ -39,6 +39,26 @@ public class Instrutor : BaseEntity
         Situacao = StatusAtivo.Ativo;
     }
 
+    public void Atualizar(
+        string nomeCompleto,
+        string? telefonePessoal,
+        string? telefoneAdicional,
+        string? emailPessoal,
+        string? emailCorporativo,
+        string? escolaridade,
+        bool possuiCertificacoes)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(nomeCompleto);
+
+        NomeCompleto = nomeCompleto.Trim();
+        TelefonePessoal = telefonePessoal;
+        TelefoneAdicional = telefoneAdicional;
+        EmailPessoal = emailPessoal;
+        EmailCorporativo = emailCorporativo;
+        Escolaridade = escolaridade;
+        PossuiCertificacoes = possuiCertificacoes;
+    }
+
     public void Ativar() => Situacao = StatusAtivo.Ativo;
 
     public void Inativar() => Situacao = StatusAtivo.Inativo;

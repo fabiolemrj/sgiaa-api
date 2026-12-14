@@ -24,6 +24,14 @@ public class Curso : BaseEntity
         Situacao = StatusAtivo.Ativo;
     }
 
+    public void Atualizar(string nome, int cargaHorariaTotal, string? descricao)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(nome);
+        Nome = nome.Trim();
+        CargaHorariaTotal = cargaHorariaTotal;
+        Descricao = descricao;
+    }
+
     public void Ativar() => Situacao = StatusAtivo.Ativo;
 
     public void Inativar() => Situacao = StatusAtivo.Inativo;

@@ -6,6 +6,8 @@ using Microsoft.IdentityModel.Tokens;
 using SGIAA.Api.Authorization;
 using SGIAA.Api.Exceptions;
 using SGIAA.Application.Auth;
+using SGIAA.Application.Cursos;
+using SGIAA.Application.Instrutores;
 using SGIAA.Application.Options;
 using SGIAA.Infrastructure;
 using SGIAA.Infrastructure.Persistence;
@@ -18,6 +20,8 @@ builder.Services.AddInfrastructure(builder.Configuration);
 // Aplicação
 builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection(JwtOptions.SectionName));
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<ICursoService, CursoService>();
+builder.Services.AddScoped<IInstrutorService, InstrutorService>();
 
 // Autenticação JWT
 var jwtOptions = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>()
