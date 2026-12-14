@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using SGIAA.Application.Contracts.Persistence;
 using SGIAA.Application.Cursos;
 using SGIAA.Application.Cursos.Dtos;
@@ -20,6 +21,9 @@ public class CursoServiceTests
 
         public Task<IReadOnlyList<Curso>> ListarAsync(CancellationToken ct = default)
             => Task.FromResult<IReadOnlyList<Curso>>(_cursos.Values.ToList());
+
+        public Task<IReadOnlyList<Curso>> ListarAsync(Expression<Func<Curso, bool>> predicate, CancellationToken ct = default)
+            => Task.FromResult<IReadOnlyList<Curso>>(_cursos.Values.Where(predicate.Compile()).ToList());
 
         public Task<Curso> AdicionarAsync(Curso entity, CancellationToken ct = default)
         {

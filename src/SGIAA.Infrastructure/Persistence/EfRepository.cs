@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using SGIAA.Application.Contracts.Persistence;
 using SGIAA.Domain.Common;
@@ -20,6 +21,9 @@ public class EfRepository<T> : IRepository<T> where T : BaseEntity
 
     public async Task<IReadOnlyList<T>> ListarAsync(CancellationToken ct = default)
         => await _set.AsNoTracking().ToListAsync(ct);
+
+    public async Task<IReadOnlyList<T>> ListarAsync(Expression<Func<T, bool>> predicate, CancellationToken ct = default)
+        => await _set.AsNoTracking().Where(predicate).ToListAsync(ct);
 
     public async Task<T> AdicionarAsync(T entity, CancellationToken ct = default)
     {

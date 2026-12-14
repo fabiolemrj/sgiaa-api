@@ -33,4 +33,21 @@ public class InstrutorDisponibilidade : BaseEntity
         HoraInicio = horaInicio;
         HoraFim = horaFim;
     }
+
+    public void Atualizar(
+        DiaSemana diaSemana,
+        PeriodoDia periodoDia,
+        TimeOnly horaInicio,
+        TimeOnly horaFim)
+    {
+        if (horaFim <= horaInicio)
+        {
+            throw new ArgumentException("A hora final deve ser posterior à hora inicial.");
+        }
+
+        DiaSemana = diaSemana;
+        PeriodoDia = periodoDia;
+        HoraInicio = horaInicio;
+        HoraFim = horaFim;
+    }
 }

@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using SGIAA.Domain.Common;
 
 namespace SGIAA.Application.Contracts.Persistence;
@@ -8,6 +9,8 @@ public interface IRepository<T> where T : BaseEntity
     Task<T?> ObterPorIdAsync(int id, CancellationToken ct = default);
 
     Task<IReadOnlyList<T>> ListarAsync(CancellationToken ct = default);
+
+    Task<IReadOnlyList<T>> ListarAsync(Expression<Func<T, bool>> predicate, CancellationToken ct = default);
 
     Task<T> AdicionarAsync(T entity, CancellationToken ct = default);
 

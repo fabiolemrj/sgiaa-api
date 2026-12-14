@@ -28,6 +28,13 @@ builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection(JwtOptio
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<ICursoService, CursoService>();
 builder.Services.AddScoped<IInstrutorService, InstrutorService>();
+builder.Services.AddScoped<IInstrutorFormacaoService, InstrutorFormacaoService>();
+builder.Services.AddScoped<IInstrutorCursoService, InstrutorCursoService>();
+builder.Services.AddScoped<IInstrutorCertificacaoService, InstrutorCertificacaoService>();
+builder.Services.AddScoped<IInstrutorExperienciaService, InstrutorExperienciaService>();
+builder.Services.AddScoped<IInstrutorQualificacaoService, InstrutorQualificacaoService>();
+builder.Services.AddScoped<IInstrutorDisponibilidadeService, InstrutorDisponibilidadeService>();
+builder.Services.AddScoped<IInstrutorDisciplinaAptidaoService, InstrutorDisciplinaAptidaoService>();
 builder.Services.AddScoped<IModuloService, ModuloService>();
 builder.Services.AddScoped<IDisciplinaService, DisciplinaService>();
 builder.Services.AddScoped<IAmbienteService, AmbienteService>();

@@ -32,4 +32,20 @@ public class InstrutorQualificacao : BaseEntity
         DataConclusao = dataConclusao;
         Descricao = descricao;
     }
+
+    public void Atualizar(
+        string nome,
+        string? instituicao,
+        int? cargaHoraria,
+        DateOnly? dataConclusao,
+        string? descricao)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(nome);
+
+        Nome = nome.Trim();
+        Instituicao = instituicao;
+        CargaHoraria = cargaHoraria;
+        DataConclusao = dataConclusao;
+        Descricao = descricao;
+    }
 }
