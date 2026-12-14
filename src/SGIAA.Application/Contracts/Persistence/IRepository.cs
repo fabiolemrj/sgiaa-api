@@ -11,5 +11,7 @@ public interface IRepository<T> where T : BaseEntity
 
     Task<T> AdicionarAsync(T entity, CancellationToken ct = default);
 
+    Task RemoverAsync(T entity, CancellationToken ct = default);
+
     Task SalvarAsync(CancellationToken ct = default);
 }

@@ -37,4 +37,23 @@ public class Turma : BaseEntity
         PeriodoLetivoId = periodoLetivoId;
         Situacao = SituacaoTurma.Ativa;
     }
+
+    public void Atualizar(
+        string codigo,
+        DateOnly dataInicio,
+        DateOnly dataFim,
+        int quantidadeAlunos,
+        int? periodoLetivoId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(codigo);
+        Codigo = codigo.Trim();
+        DataInicio = dataInicio;
+        DataFim = dataFim;
+        QuantidadeAlunos = quantidadeAlunos;
+        PeriodoLetivoId = periodoLetivoId;
+    }
+
+    public void Cancelar() => Situacao = SituacaoTurma.Cancelada;
+
+    public void Concluir() => Situacao = SituacaoTurma.Concluida;
 }

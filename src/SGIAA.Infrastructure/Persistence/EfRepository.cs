@@ -28,6 +28,12 @@ public class EfRepository<T> : IRepository<T> where T : BaseEntity
         return entity;
     }
 
+    public async Task RemoverAsync(T entity, CancellationToken ct = default)
+    {
+        _set.Remove(entity);
+        await _db.SaveChangesAsync(ct);
+    }
+
     public Task SalvarAsync(CancellationToken ct = default)
         => _db.SaveChangesAsync(ct);
 }

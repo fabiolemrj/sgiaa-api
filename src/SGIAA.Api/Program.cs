@@ -5,10 +5,16 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using SGIAA.Api.Authorization;
 using SGIAA.Api.Exceptions;
+using SGIAA.Application.Ambientes;
 using SGIAA.Application.Auth;
 using SGIAA.Application.Cursos;
+using SGIAA.Application.Disciplinas;
+using SGIAA.Application.FeriadosRecessos;
 using SGIAA.Application.Instrutores;
+using SGIAA.Application.Modulos;
 using SGIAA.Application.Options;
+using SGIAA.Application.PeriodosLetivos;
+using SGIAA.Application.Turmas;
 using SGIAA.Infrastructure;
 using SGIAA.Infrastructure.Persistence;
 
@@ -22,6 +28,12 @@ builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection(JwtOptio
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<ICursoService, CursoService>();
 builder.Services.AddScoped<IInstrutorService, InstrutorService>();
+builder.Services.AddScoped<IModuloService, ModuloService>();
+builder.Services.AddScoped<IDisciplinaService, DisciplinaService>();
+builder.Services.AddScoped<IAmbienteService, AmbienteService>();
+builder.Services.AddScoped<ITurmaService, TurmaService>();
+builder.Services.AddScoped<IPeriodoLetivoService, PeriodoLetivoService>();
+builder.Services.AddScoped<IFeriadoRecessoService, FeriadoRecessoService>();
 
 // Autenticação JWT
 var jwtOptions = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>()

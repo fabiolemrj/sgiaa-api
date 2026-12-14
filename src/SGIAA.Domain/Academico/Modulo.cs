@@ -26,4 +26,16 @@ public class Modulo : BaseEntity
         Descricao = descricao;
         Situacao = StatusAtivo.Ativo;
     }
+
+    public void Atualizar(string nome, string? descricao, int ordem)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(nome);
+        Nome = nome.Trim();
+        Descricao = descricao;
+        Ordem = ordem;
+    }
+
+    public void Ativar() => Situacao = StatusAtivo.Ativo;
+
+    public void Inativar() => Situacao = StatusAtivo.Inativo;
 }

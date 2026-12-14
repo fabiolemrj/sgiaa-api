@@ -23,4 +23,16 @@ public class Ambiente : BaseEntity
         Descricao = descricao;
         Situacao = StatusAtivo.Ativo;
     }
+
+    public void Atualizar(string nome, int capacidadeMaxima, string? descricao)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(nome);
+        Nome = nome.Trim();
+        CapacidadeMaxima = capacidadeMaxima;
+        Descricao = descricao;
+    }
+
+    public void Ativar() => Situacao = StatusAtivo.Ativo;
+
+    public void Inativar() => Situacao = StatusAtivo.Inativo;
 }

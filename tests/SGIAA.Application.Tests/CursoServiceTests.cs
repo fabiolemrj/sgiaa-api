@@ -29,6 +29,12 @@ public class CursoServiceTests
             return Task.FromResult(entity);
         }
 
+        public Task RemoverAsync(Curso entity, CancellationToken ct = default)
+        {
+            _cursos.Remove(entity.Id);
+            return Task.CompletedTask;
+        }
+
         public Task SalvarAsync(CancellationToken ct = default) => Task.CompletedTask;
 
         private static void SetId(BaseEntity entity, int id)

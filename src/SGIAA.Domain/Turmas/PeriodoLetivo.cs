@@ -23,4 +23,16 @@ public class PeriodoLetivo : BaseEntity
         DataFinal = dataFinal;
         Situacao = StatusAtivo.Ativo;
     }
+
+    public void Atualizar(string nome, DateOnly dataInicial, DateOnly dataFinal)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(nome);
+        Nome = nome.Trim();
+        DataInicial = dataInicial;
+        DataFinal = dataFinal;
+    }
+
+    public void Ativar() => Situacao = StatusAtivo.Ativo;
+
+    public void Inativar() => Situacao = StatusAtivo.Inativo;
 }

@@ -42,4 +42,23 @@ public class Disciplina : BaseEntity
         DuracaoEspecificaMinutos = duracaoEspecificaMinutos;
         Situacao = StatusAtivo.Ativo;
     }
+
+    public void Atualizar(
+        string nome,
+        string? descricao,
+        int cargaHoraria,
+        int? duracaoPadraoMinutos,
+        int? duracaoEspecificaMinutos)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(nome);
+        Nome = nome.Trim();
+        Descricao = descricao;
+        CargaHoraria = cargaHoraria;
+        DuracaoPadraoMinutos = duracaoPadraoMinutos;
+        DuracaoEspecificaMinutos = duracaoEspecificaMinutos;
+    }
+
+    public void Ativar() => Situacao = StatusAtivo.Ativo;
+
+    public void Inativar() => Situacao = StatusAtivo.Inativo;
 }

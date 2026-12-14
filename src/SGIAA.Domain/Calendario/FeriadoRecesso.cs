@@ -21,4 +21,13 @@ public class FeriadoRecesso : BaseEntity
         DataFim = dataFim;
         Descricao = descricao;
     }
+
+    public void Atualizar(string nome, DateOnly dataInicio, DateOnly? dataFim, string? descricao)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(nome);
+        Nome = nome.Trim();
+        DataInicio = dataInicio;
+        DataFim = dataFim;
+        Descricao = descricao;
+    }
 }
