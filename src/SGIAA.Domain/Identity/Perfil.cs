@@ -18,4 +18,11 @@ public class Perfil : BaseEntity
         Nome = nome.Trim();
         Descricao = descricao;
     }
+
+    public void Atualizar(string nome, string? descricao)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(nome);
+        Nome = nome.Trim();
+        Descricao = descricao;
+    }
 }

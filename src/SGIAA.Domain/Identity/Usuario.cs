@@ -35,6 +35,15 @@ public class Usuario : BaseEntity
         PasswordHash = passwordHash;
     }
 
+    public void Atualizar(string nome, string email)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(nome);
+        ArgumentException.ThrowIfNullOrWhiteSpace(email);
+
+        Nome = nome.Trim();
+        Email = email.Trim().ToLowerInvariant();
+    }
+
     public void Ativar() => Ativo = true;
     public void Inativar() => Ativo = false;
 }

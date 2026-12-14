@@ -11,6 +11,7 @@ using SGIAA.Application.Auth;
 using SGIAA.Application.Cursos;
 using SGIAA.Application.Disciplinas;
 using SGIAA.Application.FeriadosRecessos;
+using SGIAA.Application.Identity;
 using SGIAA.Application.Instrutores;
 using SGIAA.Application.Modulos;
 using SGIAA.Application.Options;
@@ -45,6 +46,11 @@ builder.Services.AddScoped<IAmbienteRecursoService, AmbienteRecursoService>();
 builder.Services.AddScoped<ITurmaService, TurmaService>();
 builder.Services.AddScoped<IPeriodoLetivoService, PeriodoLetivoService>();
 builder.Services.AddScoped<IFeriadoRecessoService, FeriadoRecessoService>();
+builder.Services.AddScoped<IUsuarioService, UsuarioService>();
+builder.Services.AddScoped<IPerfilService, PerfilService>();
+builder.Services.AddScoped<IPermissaoService, PermissaoService>();
+builder.Services.AddScoped<IUsuarioPerfilService, UsuarioPerfilService>();
+builder.Services.AddScoped<IPerfilPermissaoService, PerfilPermissaoService>();
 
 // Autenticação JWT
 var jwtOptions = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>()

@@ -23,6 +23,8 @@ public static class DependencyInjection
         services.AddScoped<IPasswordHasher, PasswordHasher>();
         services.AddScoped<ITokenService, TokenService>();
         services.AddScoped<IAuditoriaService, AuditoriaService>();
+        services.AddScoped<IUsuarioPerfilRepository, UsuarioPerfilRepository>();
+        services.AddScoped<IPerfilPermissaoRepository, PerfilPermissaoRepository>();
 
         services.AddScoped(typeof(IRepository<>), typeof(EfRepository<>));
         services.AddScoped<IAmbienteRecursoRepository, AmbienteRecursoRepository>();

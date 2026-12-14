@@ -38,4 +38,15 @@ public class UsuarioTests
         usuario.Ativar();
         Assert.True(usuario.Ativo);
     }
+
+    [Fact]
+    public void Atualizar_DeveNormalizarNomeEEmail()
+    {
+        var usuario = new Usuario("Nome", "a@b.com", "hash");
+
+        usuario.Atualizar("  Novo Nome  ", "  NOVO@Exemplo.com  ");
+
+        Assert.Equal("Novo Nome", usuario.Nome);
+        Assert.Equal("novo@exemplo.com", usuario.Email);
+    }
 }
