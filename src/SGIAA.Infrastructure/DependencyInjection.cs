@@ -30,6 +30,7 @@ public static class DependencyInjection
         services.AddScoped<IAmbienteRecursoRepository, AmbienteRecursoRepository>();
         services.AddScoped<IAgendaRepository, AgendaRepository>();
         services.AddScoped<ICalendarioQueryRepository, CalendarioQueryRepository>();
+        services.AddScoped<IReorganizacaoRepository, ReorganizacaoRepository>();
 
         return services;
     }
