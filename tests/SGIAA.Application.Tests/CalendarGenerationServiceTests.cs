@@ -168,6 +168,24 @@ public class CalendarGenerationServiceTests
     }
 
     [Fact]
+    public async Task ConfirmarGeracao_JaPossuiEncontros_LancaConflitoSemDuplicar()
+    {
+        var programacoes = new FakeProgramacaoRepository();
+        var encontros = new FakeEncontroRepository();
+        var query = new FakeCalendarioQueryRepository { Disciplina = CriarDisciplina(10, 2, 60) };
+        var programacao = CriarProgramacao(1, 10);
+        programacoes.Adicionar(programacao);
+
+        encontros.AdicionarExistente(
+            new Encontro(1, new DateOnly(2026, 12, 14), new TimeOnly(19, 0), new TimeOnly(20, 0), 60));
+
+        var servico = new CalendarGenerationService(programacoes, encontros, query, new ScheduleConflictValidator(query));
+
+        await Assert.ThrowsAsync<ConflitoException>(() => servico.ConfirmarGeracaoAsync(1));
+        Assert.Empty(encontros.Adicionados);
+    }
+
+    [Fact]
     public async Task RecalcularPrevia_PreservaRealizadosERecalculaFuturos()
     {
         var programacoes = new FakeProgramacaoRepository();

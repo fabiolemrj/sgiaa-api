@@ -38,6 +38,14 @@ public class CalendarGenerationService : ICalendarGenerationService
     public async Task<ConfirmacaoGeracaoResponse> ConfirmarGeracaoAsync(int programacaoId, CancellationToken ct = default)
     {
         var programacao = await ObterProgramacaoAsync(programacaoId, ct);
+
+        var existentes = await _encontros.ListarAsync(e => e.ProgramacaoId == programacaoId, ct);
+        if (existentes.Count > 0)
+        {
+            throw new ConflitoException(
+                "Esta programação já possui encontros gerados. Use o recálculo ou a reorganização para alterar a agenda.");
+        }
+
         var resultado = await GerarAsync(programacao, ct);
 
         if (resultado.Erros.Count > 0)
