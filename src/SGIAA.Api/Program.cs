@@ -130,7 +130,11 @@ var app = builder.Build();
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
-    app.UseSwaggerUI();
+    app.UseSwaggerUI(options =>
+    {
+        options.DocumentTitle = "SGIAA API";
+        options.InjectStylesheet("/swagger-ui/sgiaa.css");
+    });
 
     // Inicialização do banco (somente desenvolvimento; produção usa estratégia controlada)
     using var scope = app.Services.CreateScope();
@@ -152,6 +156,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseExceptionHandler();
+app.UseStaticFiles();
 app.UseHttpsRedirection();
 app.UseCors("sgiaa");
 app.UseAuthentication();
