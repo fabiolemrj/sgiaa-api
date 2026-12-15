@@ -58,6 +58,16 @@ public class SgiaaDbContext : DbContext
         configurationBuilder.Properties<DateOnly?>()
             .HaveConversion<NullableDateOnlyConverter>()
             .HaveColumnType("date");
+
+        // O provedor MySql.EntityFrameworkCore lê colunas TIME como TimeSpan; o conversor
+        // garante a materialização correta de TimeOnly/TimeOnly? em qualquer consulta.
+        configurationBuilder.Properties<TimeOnly>()
+            .HaveConversion<TimeOnlyConverter>()
+            .HaveColumnType("time");
+
+        configurationBuilder.Properties<TimeOnly?>()
+            .HaveConversion<NullableTimeOnlyConverter>()
+            .HaveColumnType("time");
     }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)

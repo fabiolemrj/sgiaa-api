@@ -188,11 +188,11 @@ namespace SGIAA.Infrastructure.Persistence.Migrations
                         .HasColumnType("int")
                         .HasColumnName("duracao_minutos");
 
-                    b.Property<TimeOnly>("HoraFim")
+                    b.Property<TimeSpan>("HoraFim")
                         .HasColumnType("time")
                         .HasColumnName("hora_fim");
 
-                    b.Property<TimeOnly>("HoraInicio")
+                    b.Property<TimeSpan>("HoraInicio")
                         .HasColumnType("time")
                         .HasColumnName("hora_inicio");
 
@@ -299,11 +299,11 @@ namespace SGIAA.Infrastructure.Persistence.Migrations
                         .HasColumnType("int")
                         .HasColumnName("disciplina_id");
 
-                    b.Property<TimeOnly>("HoraFim")
+                    b.Property<TimeSpan>("HoraFim")
                         .HasColumnType("time")
                         .HasColumnName("hora_fim");
 
-                    b.Property<TimeOnly>("HoraInicio")
+                    b.Property<TimeSpan>("HoraInicio")
                         .HasColumnType("time")
                         .HasColumnName("hora_inicio");
 
@@ -884,11 +884,11 @@ namespace SGIAA.Infrastructure.Persistence.Migrations
                         .HasColumnType("int")
                         .HasColumnName("dia_semana");
 
-                    b.Property<TimeOnly>("HoraFim")
+                    b.Property<TimeSpan>("HoraFim")
                         .HasColumnType("time")
                         .HasColumnName("hora_fim");
 
-                    b.Property<TimeOnly>("HoraInicio")
+                    b.Property<TimeSpan>("HoraInicio")
                         .HasColumnType("time")
                         .HasColumnName("hora_inicio");
 
