@@ -45,6 +45,21 @@ public class SgiaaDbContext : DbContext
     public DbSet<Encontro> Encontros => Set<Encontro>();
     public DbSet<EncontroHistorico> EncontroHistoricos => Set<EncontroHistorico>();
 
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        base.ConfigureConventions(configurationBuilder);
+
+        // O provedor MySql.EntityFrameworkCore lê colunas DATE como DateTime; o conversor
+        // garante a materialização correta de DateOnly/DateOnly? em qualquer consulta.
+        configurationBuilder.Properties<DateOnly>()
+            .HaveConversion<DateOnlyConverter>()
+            .HaveColumnType("date");
+
+        configurationBuilder.Properties<DateOnly?>()
+            .HaveConversion<NullableDateOnlyConverter>()
+            .HaveColumnType("date");
+    }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);

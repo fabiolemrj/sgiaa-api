@@ -169,6 +169,177 @@ namespace SGIAA.Infrastructure.Persistence.Migrations
                     b.ToTable("modulo", (string)null);
                 });
 
+            modelBuilder.Entity("SGIAA.Domain.Agenda.Encontro", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("id");
+
+                    b.Property<int?>("AmbienteId")
+                        .HasColumnType("int")
+                        .HasColumnName("ambiente_id");
+
+                    b.Property<DateTime>("Data")
+                        .HasColumnType("date")
+                        .HasColumnName("data");
+
+                    b.Property<int>("DuracaoMinutos")
+                        .HasColumnType("int")
+                        .HasColumnName("duracao_minutos");
+
+                    b.Property<TimeOnly>("HoraFim")
+                        .HasColumnType("time")
+                        .HasColumnName("hora_fim");
+
+                    b.Property<TimeOnly>("HoraInicio")
+                        .HasColumnType("time")
+                        .HasColumnName("hora_inicio");
+
+                    b.Property<int?>("InstrutorId")
+                        .HasColumnType("int")
+                        .HasColumnName("instrutor_id");
+
+                    b.Property<int>("ProgramacaoId")
+                        .HasColumnType("int")
+                        .HasColumnName("programacao_id");
+
+                    b.Property<int>("Situacao")
+                        .HasColumnType("int")
+                        .HasColumnName("situacao");
+
+                    b.HasKey("Id")
+                        .HasName("pk_encontro");
+
+                    b.HasIndex("AmbienteId")
+                        .HasDatabaseName("ix_encontro_ambiente_id");
+
+                    b.HasIndex("Data")
+                        .HasDatabaseName("ix_encontro_data");
+
+                    b.HasIndex("InstrutorId")
+                        .HasDatabaseName("ix_encontro_instrutor_id");
+
+                    b.HasIndex("ProgramacaoId")
+                        .HasDatabaseName("ix_encontro_programacao_id");
+
+                    b.HasIndex("Data", "InstrutorId")
+                        .HasDatabaseName("ix_encontro_data_instrutor_id");
+
+                    b.ToTable("encontro", (string)null);
+                });
+
+            modelBuilder.Entity("SGIAA.Domain.Agenda.EncontroHistorico", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("DataHoraUtc")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("data_hora_utc");
+
+                    b.Property<string>("Descricao")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("varchar(1000)")
+                        .HasColumnName("descricao");
+
+                    b.Property<int>("EncontroId")
+                        .HasColumnType("int")
+                        .HasColumnName("encontro_id");
+
+                    b.Property<int>("Origem")
+                        .HasColumnType("int")
+                        .HasColumnName("origem");
+
+                    b.Property<int?>("UsuarioId")
+                        .HasColumnType("int")
+                        .HasColumnName("usuario_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_encontro_historico");
+
+                    b.HasIndex("EncontroId")
+                        .HasDatabaseName("ix_encontro_historico_encontro_id");
+
+                    b.ToTable("encontro_historico", (string)null);
+                });
+
+            modelBuilder.Entity("SGIAA.Domain.Agenda.Programacao", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("id");
+
+                    b.Property<int?>("AmbienteId")
+                        .HasColumnType("int")
+                        .HasColumnName("ambiente_id");
+
+                    b.Property<int>("CursoId")
+                        .HasColumnType("int")
+                        .HasColumnName("curso_id");
+
+                    b.Property<DateTime>("DataFinal")
+                        .HasColumnType("date")
+                        .HasColumnName("data_final");
+
+                    b.Property<DateTime>("DataInicial")
+                        .HasColumnType("date")
+                        .HasColumnName("data_inicial");
+
+                    b.Property<string>("DiasSemana")
+                        .IsRequired()
+                        .HasColumnType("longtext")
+                        .HasColumnName("dias_semana");
+
+                    b.Property<int>("DisciplinaId")
+                        .HasColumnType("int")
+                        .HasColumnName("disciplina_id");
+
+                    b.Property<TimeOnly>("HoraFim")
+                        .HasColumnType("time")
+                        .HasColumnName("hora_fim");
+
+                    b.Property<TimeOnly>("HoraInicio")
+                        .HasColumnType("time")
+                        .HasColumnName("hora_inicio");
+
+                    b.Property<int?>("InstrutorId")
+                        .HasColumnType("int")
+                        .HasColumnName("instrutor_id");
+
+                    b.Property<int>("ModuloId")
+                        .HasColumnType("int")
+                        .HasColumnName("modulo_id");
+
+                    b.Property<int>("TurmaId")
+                        .HasColumnType("int")
+                        .HasColumnName("turma_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_programacao");
+
+                    b.HasIndex("AmbienteId")
+                        .HasDatabaseName("ix_programacao_ambiente_id");
+
+                    b.HasIndex("CursoId")
+                        .HasDatabaseName("ix_programacao_curso_id");
+
+                    b.HasIndex("DisciplinaId")
+                        .HasDatabaseName("ix_programacao_disciplina_id");
+
+                    b.HasIndex("InstrutorId")
+                        .HasDatabaseName("ix_programacao_instrutor_id");
+
+                    b.HasIndex("TurmaId", "DataInicial", "DataFinal")
+                        .HasDatabaseName("ix_programacao_turma_id_data_inicial_data_final");
+
+                    b.ToTable("programacao", (string)null);
+                });
+
             modelBuilder.Entity("SGIAA.Domain.Ambientes.Ambiente", b =>
                 {
                     b.Property<int>("Id")
@@ -318,11 +489,11 @@ namespace SGIAA.Infrastructure.Persistence.Migrations
                         .HasColumnType("int")
                         .HasColumnName("id");
 
-                    b.Property<DateOnly?>("DataFim")
+                    b.Property<DateTime?>("DataFim")
                         .HasColumnType("date")
                         .HasColumnName("data_fim");
 
-                    b.Property<DateOnly>("DataInicio")
+                    b.Property<DateTime>("DataInicio")
                         .HasColumnType("date")
                         .HasColumnName("data_inicio");
 
@@ -593,7 +764,7 @@ namespace SGIAA.Infrastructure.Persistence.Migrations
                         .HasColumnType("int")
                         .HasColumnName("carga_horaria");
 
-                    b.Property<DateOnly?>("DataConclusao")
+                    b.Property<DateTime?>("DataConclusao")
                         .HasColumnType("date")
                         .HasColumnName("data_conclusao");
 
@@ -637,7 +808,7 @@ namespace SGIAA.Infrastructure.Persistence.Migrations
                         .HasColumnType("int")
                         .HasColumnName("carga_horaria");
 
-                    b.Property<DateOnly?>("DataConclusao")
+                    b.Property<DateTime?>("DataConclusao")
                         .HasColumnType("date")
                         .HasColumnName("data_conclusao");
 
@@ -749,7 +920,7 @@ namespace SGIAA.Infrastructure.Persistence.Migrations
                         .HasColumnType("int")
                         .HasColumnName("carga_horaria");
 
-                    b.Property<DateOnly?>("DataConclusao")
+                    b.Property<DateTime?>("DataConclusao")
                         .HasColumnType("date")
                         .HasColumnName("data_conclusao");
 
@@ -793,7 +964,7 @@ namespace SGIAA.Infrastructure.Persistence.Migrations
                         .HasColumnType("int")
                         .HasColumnName("carga_horaria");
 
-                    b.Property<DateOnly?>("DataConclusao")
+                    b.Property<DateTime?>("DataConclusao")
                         .HasColumnType("date")
                         .HasColumnName("data_conclusao");
 
@@ -837,7 +1008,7 @@ namespace SGIAA.Infrastructure.Persistence.Migrations
                         .HasColumnType("int")
                         .HasColumnName("carga_horaria");
 
-                    b.Property<DateOnly?>("DataConclusao")
+                    b.Property<DateTime?>("DataConclusao")
                         .HasColumnType("date")
                         .HasColumnName("data_conclusao");
 
@@ -877,11 +1048,11 @@ namespace SGIAA.Infrastructure.Persistence.Migrations
                         .HasColumnType("int")
                         .HasColumnName("id");
 
-                    b.Property<DateOnly>("DataFinal")
+                    b.Property<DateTime>("DataFinal")
                         .HasColumnType("date")
                         .HasColumnName("data_final");
 
-                    b.Property<DateOnly>("DataInicial")
+                    b.Property<DateTime>("DataInicial")
                         .HasColumnType("date")
                         .HasColumnName("data_inicial");
 
@@ -918,11 +1089,11 @@ namespace SGIAA.Infrastructure.Persistence.Migrations
                         .HasColumnType("int")
                         .HasColumnName("curso_id");
 
-                    b.Property<DateOnly>("DataFim")
+                    b.Property<DateTime>("DataFim")
                         .HasColumnType("date")
                         .HasColumnName("data_fim");
 
-                    b.Property<DateOnly>("DataInicio")
+                    b.Property<DateTime>("DataInicio")
                         .HasColumnType("date")
                         .HasColumnName("data_inicio");
 
@@ -997,6 +1168,88 @@ namespace SGIAA.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_modulo_curso_curso_id");
 
                     b.Navigation("Curso");
+                });
+
+            modelBuilder.Entity("SGIAA.Domain.Agenda.Encontro", b =>
+                {
+                    b.HasOne("SGIAA.Domain.Ambientes.Ambiente", "Ambiente")
+                        .WithMany()
+                        .HasForeignKey("AmbienteId")
+                        .HasConstraintName("fk_encontro_ambiente_ambiente_id");
+
+                    b.HasOne("SGIAA.Domain.Instrutores.Instrutor", "Instrutor")
+                        .WithMany()
+                        .HasForeignKey("InstrutorId")
+                        .HasConstraintName("fk_encontro_instrutor_instrutor_id");
+
+                    b.HasOne("SGIAA.Domain.Agenda.Programacao", "Programacao")
+                        .WithMany("Encontros")
+                        .HasForeignKey("ProgramacaoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_encontro_programacao_programacao_id");
+
+                    b.Navigation("Ambiente");
+
+                    b.Navigation("Instrutor");
+
+                    b.Navigation("Programacao");
+                });
+
+            modelBuilder.Entity("SGIAA.Domain.Agenda.EncontroHistorico", b =>
+                {
+                    b.HasOne("SGIAA.Domain.Agenda.Encontro", "Encontro")
+                        .WithMany("Historico")
+                        .HasForeignKey("EncontroId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_encontro_historico_encontro_encontro_id");
+
+                    b.Navigation("Encontro");
+                });
+
+            modelBuilder.Entity("SGIAA.Domain.Agenda.Programacao", b =>
+                {
+                    b.HasOne("SGIAA.Domain.Ambientes.Ambiente", "Ambiente")
+                        .WithMany()
+                        .HasForeignKey("AmbienteId")
+                        .HasConstraintName("fk_programacao_ambiente_ambiente_id");
+
+                    b.HasOne("SGIAA.Domain.Academico.Curso", "Curso")
+                        .WithMany()
+                        .HasForeignKey("CursoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_programacao_curso_curso_id");
+
+                    b.HasOne("SGIAA.Domain.Academico.Disciplina", "Disciplina")
+                        .WithMany()
+                        .HasForeignKey("DisciplinaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_programacao_disciplina_disciplina_id");
+
+                    b.HasOne("SGIAA.Domain.Instrutores.Instrutor", "Instrutor")
+                        .WithMany()
+                        .HasForeignKey("InstrutorId")
+                        .HasConstraintName("fk_programacao_instrutor_instrutor_id");
+
+                    b.HasOne("SGIAA.Domain.Turmas.Turma", "Turma")
+                        .WithMany()
+                        .HasForeignKey("TurmaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_programacao_turma_turma_id");
+
+                    b.Navigation("Ambiente");
+
+                    b.Navigation("Curso");
+
+                    b.Navigation("Disciplina");
+
+                    b.Navigation("Instrutor");
+
+                    b.Navigation("Turma");
                 });
 
             modelBuilder.Entity("SGIAA.Domain.Ambientes.AmbienteRecurso", b =>
@@ -1194,6 +1447,16 @@ namespace SGIAA.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("SGIAA.Domain.Academico.Modulo", b =>
                 {
                     b.Navigation("Disciplinas");
+                });
+
+            modelBuilder.Entity("SGIAA.Domain.Agenda.Encontro", b =>
+                {
+                    b.Navigation("Historico");
+                });
+
+            modelBuilder.Entity("SGIAA.Domain.Agenda.Programacao", b =>
+                {
+                    b.Navigation("Encontros");
                 });
 
             modelBuilder.Entity("SGIAA.Domain.Ambientes.Ambiente", b =>
