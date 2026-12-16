@@ -6,16 +6,33 @@ using SGIAA.Domain.Identity;
 
 namespace SGIAA.Infrastructure.Persistence;
 
+/// <summary>Usuário adicional de seed (configuração <c>Seed:AdditionalUsers</c>).</summary>
+public sealed class SeedUser
+{
+    public string Nome { get; set; } = string.Empty;
+    public string Email { get; set; } = string.Empty;
+    public string Senha { get; set; } = string.Empty;
+    public string? Perfil { get; set; }
+}
+
 /// <summary>
-/// Seed inicial de permissões, perfis e usuário administrador (desenvolvimento).
+/// Seed inicial de permissões, perfis e usuários (desenvolvimento).
 /// Idempotente: não duplica registros já existentes.
 /// </summary>
 public static class DatabaseSeeder
 {
+    public static Task SeedAsync(
+        IServiceProvider services,
+        string? adminEmail,
+        string? adminPassword,
+        CancellationToken ct = default)
+        => SeedAsync(services, adminEmail, adminPassword, [], ct);
+
     public static async Task SeedAsync(
         IServiceProvider services,
         string? adminEmail,
         string? adminPassword,
+        IReadOnlyList<SeedUser> additionalUsers,
         CancellationToken ct = default)
     {
         using var scope = services.CreateScope();
@@ -46,22 +63,66 @@ public static class DatabaseSeeder
         }
 
         var adminPerfil = await GarantirPerfilAsync(db, "Administrador", permissoes, ct);
-        await GarantirPerfilAsync(db, "Coordenação", permissoes.Where(p => p.Nome != Permissoes.UsuariosAdministrar), ct);
-        await GarantirPerfilAsync(db, "Consulta", Enumerable.Empty<Permissao>(), ct);
+        var coordenacaoPerfil = await GarantirPerfilAsync(db, "Coordenação", permissoes.Where(p => p.Nome != Permissoes.UsuariosAdministrar), ct);
+        var consultaPerfil = await GarantirPerfilAsync(db, "Consulta", Enumerable.Empty<Permissao>(), ct);
+
+        var perfis = new Dictionary<string, Perfil>(StringComparer.OrdinalIgnoreCase)
+        {
+            [adminPerfil.Nome] = adminPerfil,
+            [coordenacaoPerfil.Nome] = coordenacaoPerfil,
+            [consultaPerfil.Nome] = consultaPerfil
+        };
 
         if (!string.IsNullOrWhiteSpace(adminEmail) && !string.IsNullOrWhiteSpace(adminPassword))
         {
-            var email = adminEmail.Trim().ToLowerInvariant();
-            var usuario = await db.Usuarios.FirstOrDefaultAsync(u => u.Email == email, ct);
-            if (usuario is null)
-            {
-                usuario = new Usuario("Administrador", email, hasher.Hash(adminPassword));
-                db.Usuarios.Add(usuario);
-                await db.SaveChangesAsync(ct);
+            await GarantirUsuarioAsync(db, hasher, "Administrador", adminEmail, adminPassword, adminPerfil, ct);
+        }
 
-                db.UsuarioPerfis.Add(new UsuarioPerfil(usuario.Id, adminPerfil.Id));
-                await db.SaveChangesAsync(ct);
+        foreach (var usuarioConfig in additionalUsers)
+        {
+            if (string.IsNullOrWhiteSpace(usuarioConfig.Email) || string.IsNullOrWhiteSpace(usuarioConfig.Senha))
+            {
+                continue;
             }
+
+            var perfilEscolhido = !string.IsNullOrWhiteSpace(usuarioConfig.Perfil)
+                && perfis.TryGetValue(usuarioConfig.Perfil.Trim(), out var perfilEncontrado)
+                    ? perfilEncontrado
+                    : consultaPerfil;
+
+            var nome = string.IsNullOrWhiteSpace(usuarioConfig.Nome)
+                ? usuarioConfig.Email.Trim().Split('@')[0]
+                : usuarioConfig.Nome;
+
+            await GarantirUsuarioAsync(db, hasher, nome, usuarioConfig.Email, usuarioConfig.Senha, perfilEscolhido, ct);
+        }
+    }
+
+    private static async Task GarantirUsuarioAsync(
+        SgiaaDbContext db,
+        IPasswordHasher hasher,
+        string nome,
+        string emailInformado,
+        string senha,
+        Perfil perfil,
+        CancellationToken ct)
+    {
+        var email = emailInformado.Trim().ToLowerInvariant();
+        var usuario = await db.Usuarios.FirstOrDefaultAsync(u => u.Email == email, ct);
+        if (usuario is null)
+        {
+            usuario = new Usuario(nome, email, hasher.Hash(senha));
+            db.Usuarios.Add(usuario);
+            await db.SaveChangesAsync(ct);
+        }
+
+        var vinculado = await db.UsuarioPerfis.AnyAsync(
+            up => up.UsuarioId == usuario.Id && up.PerfilId == perfil.Id, ct);
+
+        if (!vinculado)
+        {
+            db.UsuarioPerfis.Add(new UsuarioPerfil(usuario.Id, perfil.Id));
+            await db.SaveChangesAsync(ct);
         }
     }
 

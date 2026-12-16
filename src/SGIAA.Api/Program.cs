@@ -11,6 +11,7 @@ using SGIAA.Api.Services;
 using SGIAA.Application.Academico;
 using SGIAA.Application.Agenda;
 using SGIAA.Application.Ambientes;
+using SGIAA.Application.Auditoria;
 using SGIAA.Application.Auth;
 using SGIAA.Application.Comunicacao;
 using SGIAA.Application.Contracts.Identity;
@@ -65,6 +66,7 @@ builder.Services.AddScoped<ScheduleConflictValidator>();
 builder.Services.AddScoped<ICalendarGenerationService, CalendarGenerationService>();
 builder.Services.AddScoped<ICalendarReorganizationService, CalendarReorganizationService>();
 builder.Services.AddScoped<IEmailService, EmailService>();
+builder.Services.AddScoped<IAuditoriaConsultaService, AuditoriaConsultaService>();
 
 // Autenticação JWT
 var jwtOptions = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>()
@@ -154,10 +156,14 @@ if (app.Environment.IsDevelopment())
     try
     {
         await db.Database.MigrateAsync();
+        var usuariosAdicionais = app.Configuration
+            .GetSection("Seed:AdditionalUsers")
+            .Get<List<SeedUser>>() ?? [];
         await DatabaseSeeder.SeedAsync(
             scope.ServiceProvider,
             app.Configuration["Seed:AdminEmail"],
-            app.Configuration["Seed:AdminPassword"]);
+            app.Configuration["Seed:AdminPassword"],
+            usuariosAdicionais);
     }
     catch (Exception ex)
     {
@@ -176,3 +182,6 @@ app.MapControllers();
 app.MapHealthChecks("/health");
 
 app.Run();
+
+/// <summary>Exposto para testes de integração via WebApplicationFactory.</summary>
+public partial class Program;

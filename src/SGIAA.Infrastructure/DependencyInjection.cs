@@ -25,6 +25,7 @@ public static class DependencyInjection
         services.AddScoped<IPasswordHasher, PasswordHasher>();
         services.AddScoped<ITokenService, TokenService>();
         services.AddScoped<IAuditoriaService, AuditoriaService>();
+        services.AddScoped<IAuditoriaConsultaRepository, AuditoriaConsultaRepository>();
         services.AddScoped<IUsuarioPerfilRepository, UsuarioPerfilRepository>();
         services.AddScoped<IPerfilPermissaoRepository, PerfilPermissaoRepository>();
 

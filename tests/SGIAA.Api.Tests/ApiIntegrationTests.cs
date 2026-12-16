@@ -1,0 +1,268 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json;
+using SGIAA.Application.Auth.Dtos;
+using SGIAA.Application.Cursos.Dtos;
+using SGIAA.Application.Identity.Dtos;
+
+namespace SGIAA.Api.Tests;
+
+public class ApiIntegrationTests : IClassFixture<SgiaaApiFactory>
+{
+    private readonly SgiaaApiFactory _factory;
+
+    public ApiIntegrationTests(SgiaaApiFactory factory) => _factory = factory;
+
+    private async Task<HttpClient> CriarClienteAsync()
+    {
+        await _factory.EnsureInitializedAsync();
+        return _factory.CreateClient();
+    }
+
+    private static StringContent Json(object payload)
+        => new(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json");
+
+    private async Task<string> LoginAsync(HttpClient client, string email, string senha)
+    {
+        var response = await client.PostAsJsonAsync("/api/v1/auth/login", new LoginRequest(email, senha));
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var token = await response.Content.ReadFromJsonAsync<TokenResponse>();
+        Assert.NotNull(token);
+        Assert.False(string.IsNullOrWhiteSpace(token.AccessToken));
+        return token.AccessToken;
+    }
+
+    private static void Autenticar(HttpClient client, string token)
+    {
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+    }
+
+    [Fact]
+    public async Task Health_DeveRetornarHealthy()
+    {
+        using var client = await CriarClienteAsync();
+
+        var response = await client.GetAsync("/health");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("Healthy", await response.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task SistemaInformacoes_SemAutenticacao_RetornaDadosPublicosELicenca()
+    {
+        using var client = await CriarClienteAsync();
+
+        var response = await client.GetAsync("/api/v1/sistema/informacoes");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var documento = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var raiz = documento.RootElement;
+
+        Assert.Equal("SGIAA", raiz.GetProperty("nome").GetString());
+        Assert.False(string.IsNullOrWhiteSpace(raiz.GetProperty("versaoApi").GetString()));
+        Assert.False(string.IsNullOrWhiteSpace(raiz.GetProperty("ambiente").GetString()));
+        Assert.Equal("AGPL-3.0", raiz.GetProperty("licenca").GetProperty("identificador").GetString());
+        Assert.Equal("Fabio Leite", raiz.GetProperty("direitosAutorais").GetProperty("titular").GetString());
+        Assert.Contains("Fabio Leite", raiz.GetProperty("direitosAutorais").GetProperty("texto").GetString());
+        Assert.NotEmpty(raiz.GetProperty("tecnologias").EnumerateArray());
+    }
+
+    [Fact]
+    public async Task Login_ComCredenciaisValidas_RetornaTokens()
+    {
+        using var client = await CriarClienteAsync();
+
+        var response = await client.PostAsJsonAsync(
+            "/api/v1/auth/login",
+            new LoginRequest(SgiaaApiFactory.AdminEmail, SgiaaApiFactory.AdminPassword));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var token = await response.Content.ReadFromJsonAsync<TokenResponse>();
+        Assert.NotNull(token);
+        Assert.False(string.IsNullOrWhiteSpace(token.AccessToken));
+        Assert.False(string.IsNullOrWhiteSpace(token.RefreshToken));
+        Assert.True(token.ExpiraEm > DateTime.UtcNow);
+    }
+
+    [Fact]
+    public async Task Login_ComCredenciaisInvalidas_Retorna401()
+    {
+        using var client = await CriarClienteAsync();
+
+        var response = await client.PostAsJsonAsync(
+            "/api/v1/auth/login",
+            new LoginRequest(SgiaaApiFactory.AdminEmail, "senha-errada"));
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task UsuarioAdicionalDeSeed_ComPerfilAdministrador_PodeAcessarAuditoria()
+    {
+        using var client = await CriarClienteAsync();
+        var token = await LoginAsync(client, SgiaaApiFactory.ExtraUserEmail, SgiaaApiFactory.ExtraUserPassword);
+        Autenticar(client, token);
+
+        var response = await client.GetAsync("/api/v1/auditoria?tamanhoPagina=1");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Auditoria_SemAutenticacao_Retorna401()
+    {
+        using var client = await CriarClienteAsync();
+
+        var response = await client.GetAsync("/api/v1/auditoria");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Auditoria_ComAdmin_ListaEventosPaginados()
+    {
+        using var client = await CriarClienteAsync();
+        var token = await LoginAsync(client, SgiaaApiFactory.AdminEmail, SgiaaApiFactory.AdminPassword);
+        Autenticar(client, token);
+
+        var response = await client.GetAsync("/api/v1/auditoria?pagina=1&tamanhoPagina=10");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var documento = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var raiz = documento.RootElement;
+
+        Assert.Equal(1, raiz.GetProperty("pagina").GetInt32());
+        Assert.Equal(10, raiz.GetProperty("tamanhoPagina").GetInt32());
+        Assert.True(raiz.GetProperty("totalItens").GetInt32() >= 1);
+
+        var itens = raiz.GetProperty("itens").EnumerateArray().ToList();
+        Assert.NotEmpty(itens);
+        Assert.Contains(itens, item =>
+            item.GetProperty("modulo").GetString() == "Identidade"
+            && item.GetProperty("operacao").GetString() == "Login");
+    }
+
+    [Fact]
+    public async Task Auditoria_FiltroPorModulo_RetornaSomenteModuloSolicitado()
+    {
+        using var client = await CriarClienteAsync();
+        var token = await LoginAsync(client, SgiaaApiFactory.AdminEmail, SgiaaApiFactory.AdminPassword);
+        Autenticar(client, token);
+
+        var response = await client.GetAsync("/api/v1/auditoria?modulo=Identidade&operacao=Login");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var documento = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var itens = documento.RootElement.GetProperty("itens").EnumerateArray().ToList();
+
+        Assert.NotEmpty(itens);
+        Assert.All(itens, item =>
+        {
+            Assert.Equal("Identidade", item.GetProperty("modulo").GetString());
+            Assert.Equal("Login", item.GetProperty("operacao").GetString());
+        });
+    }
+
+    [Fact]
+    public async Task Auditoria_ModuloInexistente_RetornaListaVazia()
+    {
+        using var client = await CriarClienteAsync();
+        var token = await LoginAsync(client, SgiaaApiFactory.AdminEmail, SgiaaApiFactory.AdminPassword);
+        Autenticar(client, token);
+
+        var response = await client.GetAsync("/api/v1/auditoria?modulo=ModuloQueNaoExiste");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var documento = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Equal(0, documento.RootElement.GetProperty("totalItens").GetInt32());
+        Assert.Equal(0, documento.RootElement.GetProperty("totalPaginas").GetInt32());
+    }
+
+    [Fact]
+    public async Task Auditoria_PeriodoInvertido_Retorna400()
+    {
+        using var client = await CriarClienteAsync();
+        var token = await LoginAsync(client, SgiaaApiFactory.AdminEmail, SgiaaApiFactory.AdminPassword);
+        Autenticar(client, token);
+
+        var response = await client.GetAsync(
+            "/api/v1/auditoria?dataInicio=2026-02-01T00:00:00Z&dataFim=2026-01-01T00:00:00Z");
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        using var documento = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Equal("Dados inválidos", documento.RootElement.GetProperty("title").GetString());
+    }
+
+    [Fact]
+    public async Task Usuario_SemPermissao_NaoAcessaAuditoria()
+    {
+        using var client = await CriarClienteAsync();
+        var adminToken = await LoginAsync(client, SgiaaApiFactory.AdminEmail, SgiaaApiFactory.AdminPassword);
+        Autenticar(client, adminToken);
+
+        var email = $"consulta-{Guid.NewGuid():N}@sgiaa.test";
+        const string senha = "Senha@123";
+        var criar = await client.PostAsJsonAsync(
+            "/api/v1/usuarios",
+            new CriarUsuarioRequest("Usuário Consulta", email, senha));
+        Assert.Equal(HttpStatusCode.Created, criar.StatusCode);
+
+        client.DefaultRequestHeaders.Authorization = null;
+        var tokenConsulta = await LoginAsync(client, email, senha);
+        Autenticar(client, tokenConsulta);
+
+        var auditoria = await client.GetAsync("/api/v1/auditoria");
+
+        Assert.Equal(HttpStatusCode.Forbidden, auditoria.StatusCode);
+    }
+
+    [Fact]
+    public async Task Perfis_ComoAdmin_RetornaPerfisIniciais()
+    {
+        using var client = await CriarClienteAsync();
+        var token = await LoginAsync(client, SgiaaApiFactory.AdminEmail, SgiaaApiFactory.AdminPassword);
+        Autenticar(client, token);
+
+        var response = await client.GetAsync("/api/v1/perfis");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var documento = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var nomes = documento.RootElement.EnumerateArray()
+            .Select(p => p.GetProperty("nome").GetString())
+            .ToList();
+
+        Assert.Contains("Administrador", nomes);
+        Assert.Contains("Coordenação", nomes);
+        Assert.Contains("Consulta", nomes);
+    }
+
+    [Fact]
+    public async Task Cursos_AdminCriaELista()
+    {
+        using var client = await CriarClienteAsync();
+        var token = await LoginAsync(client, SgiaaApiFactory.AdminEmail, SgiaaApiFactory.AdminPassword);
+        Autenticar(client, token);
+
+        var nome = $"Curso integração {Guid.NewGuid():N}";
+        var criar = await client.PostAsJsonAsync(
+            "/api/v1/cursos",
+            new CriarCursoRequest(nome, 40, "Curso criado em teste de integração"));
+
+        Assert.Equal(HttpStatusCode.Created, criar.StatusCode);
+        var criado = await criar.Content.ReadFromJsonAsync<CursoResponse>();
+        Assert.NotNull(criado);
+        Assert.Equal(nome, criado.Nome);
+
+        var listar = await client.GetAsync("/api/v1/cursos");
+        Assert.Equal(HttpStatusCode.OK, listar.StatusCode);
+        using var documento = JsonDocument.Parse(await listar.Content.ReadAsStringAsync());
+        Assert.Contains(documento.RootElement.EnumerateArray(), c =>
+            c.GetProperty("id").GetInt32() == criado.Id
+            && c.GetProperty("nome").GetString() == nome);
+    }
+}
