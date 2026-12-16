@@ -54,6 +54,7 @@ Thumbs.db
 .env.*
 !.env.example
 docker-compose.override.yml
+backups/
 
 # ===== Test / coverage =====
 [Tt]est[Rr]esult*/

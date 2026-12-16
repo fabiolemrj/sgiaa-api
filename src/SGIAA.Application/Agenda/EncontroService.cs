@@ -1,4 +1,5 @@
 using SGIAA.Application.Agenda.Dtos;
+using SGIAA.Application.Contracts.Identity;
 using SGIAA.Application.Contracts.Persistence;
 using SGIAA.Application.Exceptions;
 using SGIAA.Domain.Agenda;
@@ -11,15 +12,18 @@ public class EncontroService : IEncontroService
     private readonly IRepository<Encontro> _encontros;
     private readonly IRepository<EncontroHistorico> _historicos;
     private readonly IRepository<Programacao> _programacoes;
+    private readonly IUsuarioContextoService _usuarioContexto;
 
     public EncontroService(
         IRepository<Encontro> encontros,
         IRepository<EncontroHistorico> historicos,
-        IRepository<Programacao> programacoes)
+        IRepository<Programacao> programacoes,
+        IUsuarioContextoService usuarioContexto)
     {
         _encontros = encontros;
         _historicos = historicos;
         _programacoes = programacoes;
+        _usuarioContexto = usuarioContexto;
     }
 
     public async Task<IReadOnlyList<EncontroResponse>> ListarAsync(int? programacaoId = null, CancellationToken ct = default)
@@ -65,7 +69,7 @@ public class EncontroService : IEncontroService
         encontro.Remanejar(request.Data, request.HoraInicio, request.HoraFim);
         encontro.TrocarInstrutor(request.InstrutorId);
         encontro.TrocarAmbiente(request.AmbienteId);
-        encontro.RegistrarHistorico("Encontro remanejado (data/horário/recursos).", OrigemOperacao.Web);
+        encontro.RegistrarHistorico("Encontro remanejado (data/horário/recursos).", OrigemOperacao.Web, _usuarioContexto.UsuarioId);
 
         await _encontros.SalvarAsync(ct);
     }
@@ -94,7 +98,10 @@ public class EncontroService : IEncontroService
                 break;
         }
 
-        encontro.RegistrarHistorico($"Situação alterada para {situacao}.", OrigemOperacao.Web);
+        encontro.RegistrarHistorico(
+            $"Situação alterada para {situacao}.",
+            OrigemOperacao.Web,
+            _usuarioContexto.UsuarioId);
         await _encontros.SalvarAsync(ct);
     }
 

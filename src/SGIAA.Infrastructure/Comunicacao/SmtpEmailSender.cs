@@ -1,0 +1,68 @@
+using System.Net;
+using System.Net.Mail;
+using System.Text;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using SGIAA.Application.Contracts.Comunicacao;
+using SGIAA.Application.Options;
+
+namespace SGIAA.Infrastructure.Comunicacao;
+
+public class SmtpEmailSender : IEmailSender
+{
+    private const int LimiteDetalheFalha = 1000;
+
+    private readonly EmailOptions _options;
+    private readonly ILogger<SmtpEmailSender> _logger;
+
+    public SmtpEmailSender(IOptions<EmailOptions> options, ILogger<SmtpEmailSender> logger)
+    {
+        _options = options.Value;
+        _logger = logger;
+    }
+
+    public async Task<EmailSendResult> EnviarAsync(
+        string destinatario,
+        string assunto,
+        string corpo,
+        CancellationToken ct = default)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(_options.Host) || string.IsNullOrWhiteSpace(_options.From))
+            {
+                throw new InvalidOperationException("Serviço de e-mail não configurado (SMTP:Host/SMTP:From).");
+            }
+
+            using var mensagem = new MailMessage();
+            mensagem.From = new MailAddress(_options.From.Trim());
+            mensagem.To.Add(new MailAddress(destinatario.Trim()));
+            mensagem.Subject = assunto.Trim();
+            mensagem.Body = corpo;
+            mensagem.BodyEncoding = Encoding.UTF8;
+            mensagem.SubjectEncoding = Encoding.UTF8;
+
+            using var cliente = new SmtpClient(_options.Host.Trim(), _options.Port)
+            {
+                EnableSsl = _options.EnableSsl,
+                Timeout = (_options.TimeoutSeconds > 0 ? _options.TimeoutSeconds : 30) * 1000
+            };
+
+            if (!string.IsNullOrWhiteSpace(_options.User))
+            {
+                cliente.Credentials = new NetworkCredential(_options.User, _options.Password);
+            }
+
+            await cliente.SendMailAsync(mensagem, ct);
+            return new EmailSendResult(true);
+        }
+        catch (Exception ex) when (!ct.IsCancellationRequested)
+        {
+            _logger.LogError(ex, "Falha ao enviar e-mail para {Destinatario}.", destinatario);
+            var detalhe = ex.Message.Length <= LimiteDetalheFalha
+                ? ex.Message
+                : ex.Message[..LimiteDetalheFalha];
+            return new EmailSendResult(false, detalhe);
+        }
+    }
+}

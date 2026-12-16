@@ -20,6 +20,7 @@ public class GlobalExceptionHandler : IExceptionHandler
             AutenticacaoException => (StatusCodes.Status401Unauthorized, "Falha de autenticação"),
             NaoEncontradoException => (StatusCodes.Status404NotFound, "Não encontrado"),
             ConflitoException => (StatusCodes.Status409Conflict, "Conflito"),
+            ValidacaoException => (StatusCodes.Status400BadRequest, "Dados inválidos"),
             _ => (StatusCodes.Status500InternalServerError, "Erro interno do servidor")
         };
 

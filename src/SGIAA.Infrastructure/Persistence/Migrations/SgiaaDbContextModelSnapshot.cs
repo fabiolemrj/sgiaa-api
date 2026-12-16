@@ -517,6 +517,88 @@ namespace SGIAA.Infrastructure.Persistence.Migrations
                     b.ToTable("feriado_recesso", (string)null);
                 });
 
+            modelBuilder.Entity("SGIAA.Domain.Comunicacao.EmailEnvio", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Assunto")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("varchar(300)")
+                        .HasColumnName("assunto");
+
+                    b.Property<string>("Corpo")
+                        .IsRequired()
+                        .HasColumnType("longtext")
+                        .HasColumnName("corpo");
+
+                    b.Property<DateTime>("DataHoraUtc")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("data_hora_utc");
+
+                    b.Property<string>("DetalheFalha")
+                        .HasMaxLength(1000)
+                        .HasColumnType("varchar(1000)")
+                        .HasColumnName("detalhe_falha");
+
+                    b.Property<int?>("DisciplinaId")
+                        .HasColumnType("int")
+                        .HasColumnName("disciplina_id");
+
+                    b.Property<string>("DisciplinaNome")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)")
+                        .HasColumnName("disciplina_nome");
+
+                    b.Property<string>("EnderecoDestino")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)")
+                        .HasColumnName("endereco_destino");
+
+                    b.Property<int>("InstrutorId")
+                        .HasColumnType("int")
+                        .HasColumnName("instrutor_id");
+
+                    b.Property<string>("Observacoes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("varchar(1000)")
+                        .HasColumnName("observacoes");
+
+                    b.Property<int?>("ProgramacaoId")
+                        .HasColumnType("int")
+                        .HasColumnName("programacao_id");
+
+                    b.Property<int>("Resultado")
+                        .HasColumnType("int")
+                        .HasColumnName("resultado");
+
+                    b.Property<int?>("UsuarioResponsavelId")
+                        .HasColumnType("int")
+                        .HasColumnName("usuario_responsavel_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_email_envio");
+
+                    b.HasIndex("DisciplinaId")
+                        .HasDatabaseName("ix_email_envio_disciplina_id");
+
+                    b.HasIndex("ProgramacaoId")
+                        .HasDatabaseName("ix_email_envio_programacao_id");
+
+                    b.HasIndex("UsuarioResponsavelId")
+                        .HasDatabaseName("ix_email_envio_usuario_responsavel_id");
+
+                    b.HasIndex("InstrutorId", "DataHoraUtc")
+                        .HasDatabaseName("ix_email_envio_instrutor_id_data_hora_utc");
+
+                    b.ToTable("email_envio", (string)null);
+                });
+
             modelBuilder.Entity("SGIAA.Domain.Identity.Perfil", b =>
                 {
                     b.Property<int>("Id")
@@ -1271,6 +1353,42 @@ namespace SGIAA.Infrastructure.Persistence.Migrations
                     b.Navigation("Ambiente");
 
                     b.Navigation("Recurso");
+                });
+
+            modelBuilder.Entity("SGIAA.Domain.Comunicacao.EmailEnvio", b =>
+                {
+                    b.HasOne("SGIAA.Domain.Academico.Disciplina", "Disciplina")
+                        .WithMany()
+                        .HasForeignKey("DisciplinaId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_email_envio_disciplina_disciplina_id");
+
+                    b.HasOne("SGIAA.Domain.Instrutores.Instrutor", "Instrutor")
+                        .WithMany()
+                        .HasForeignKey("InstrutorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_email_envio_instrutor_instrutor_id");
+
+                    b.HasOne("SGIAA.Domain.Agenda.Programacao", "Programacao")
+                        .WithMany()
+                        .HasForeignKey("ProgramacaoId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_email_envio_programacao_programacao_id");
+
+                    b.HasOne("SGIAA.Domain.Identity.Usuario", "UsuarioResponsavel")
+                        .WithMany()
+                        .HasForeignKey("UsuarioResponsavelId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_email_envio_usuario_usuario_responsavel_id");
+
+                    b.Navigation("Disciplina");
+
+                    b.Navigation("Instrutor");
+
+                    b.Navigation("Programacao");
+
+                    b.Navigation("UsuarioResponsavel");
                 });
 
             modelBuilder.Entity("SGIAA.Domain.Identity.PerfilPermissao", b =>

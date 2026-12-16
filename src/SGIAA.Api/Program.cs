@@ -6,10 +6,14 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using SGIAA.Api.Authorization;
 using SGIAA.Api.Exceptions;
+using SGIAA.Api.HealthChecks;
+using SGIAA.Api.Services;
 using SGIAA.Application.Academico;
 using SGIAA.Application.Agenda;
 using SGIAA.Application.Ambientes;
 using SGIAA.Application.Auth;
+using SGIAA.Application.Comunicacao;
+using SGIAA.Application.Contracts.Identity;
 using SGIAA.Application.Cursos;
 using SGIAA.Application.Disciplinas;
 using SGIAA.Application.FeriadosRecessos;
@@ -29,6 +33,7 @@ builder.Services.AddInfrastructure(builder.Configuration);
 
 // Aplicação
 builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection(JwtOptions.SectionName));
+builder.Services.Configure<EmailOptions>(builder.Configuration.GetSection(EmailOptions.SectionName));
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<ICursoService, CursoService>();
 builder.Services.AddScoped<IInstrutorService, InstrutorService>();
@@ -59,6 +64,7 @@ builder.Services.AddScoped<IAgendaService, AgendaService>();
 builder.Services.AddScoped<ScheduleConflictValidator>();
 builder.Services.AddScoped<ICalendarGenerationService, CalendarGenerationService>();
 builder.Services.AddScoped<ICalendarReorganizationService, CalendarReorganizationService>();
+builder.Services.AddScoped<IEmailService, EmailService>();
 
 // Autenticação JWT
 var jwtOptions = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>()
@@ -86,6 +92,9 @@ builder.Services.AddSingleton<IAuthorizationPolicyProvider, PermissionPolicyProv
 builder.Services.AddSingleton<IAuthorizationHandler, PermissionAuthorizationHandler>();
 builder.Services.AddAuthorization();
 
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<IUsuarioContextoService, UsuarioContextoService>();
+
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
@@ -105,7 +114,8 @@ builder.Services.AddSwaggerGen(options =>
 });
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
-builder.Services.AddHealthChecks();
+builder.Services.AddHealthChecks()
+    .AddCheck<BancoDadosHealthCheck>("mysql");
 
 // CORS
 var origens = builder.Configuration.GetSection("Cors:Origins").Get<string[]>() ?? [];

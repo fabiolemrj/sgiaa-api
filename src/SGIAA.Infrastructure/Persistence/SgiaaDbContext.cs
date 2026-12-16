@@ -4,6 +4,7 @@ using SGIAA.Domain.Agenda;
 using SGIAA.Domain.Ambientes;
 using SGIAA.Domain.Audit;
 using SGIAA.Domain.Calendario;
+using SGIAA.Domain.Comunicacao;
 using SGIAA.Domain.Identity;
 using SGIAA.Domain.Instrutores;
 using SGIAA.Domain.Turmas;
@@ -44,6 +45,7 @@ public class SgiaaDbContext : DbContext
     public DbSet<Programacao> Programacoes => Set<Programacao>();
     public DbSet<Encontro> Encontros => Set<Encontro>();
     public DbSet<EncontroHistorico> EncontroHistoricos => Set<EncontroHistorico>();
+    public DbSet<EmailEnvio> EmailEnvios => Set<EmailEnvio>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -316,6 +318,23 @@ public class SgiaaDbContext : DbContext
             e.Property(h => h.Descricao).HasMaxLength(1000).IsRequired();
             e.HasOne(h => h.Encontro).WithMany(x => x.Historico).HasForeignKey(h => h.EncontroId);
             e.HasIndex(h => h.EncontroId);
+        });
+
+        modelBuilder.Entity<EmailEnvio>(e =>
+        {
+            e.ToTable("email_envio");
+            e.Property(x => x.DisciplinaNome).HasMaxLength(200).IsRequired();
+            e.Property(x => x.EnderecoDestino).HasMaxLength(255).IsRequired();
+            e.Property(x => x.Assunto).HasMaxLength(300).IsRequired();
+            e.Property(x => x.Corpo).IsRequired();
+            e.Property(x => x.Observacoes).HasMaxLength(1000);
+            e.Property(x => x.DetalheFalha).HasMaxLength(1000);
+            e.HasOne(x => x.Instrutor).WithMany().HasForeignKey(x => x.InstrutorId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.Programacao).WithMany().HasForeignKey(x => x.ProgramacaoId).OnDelete(DeleteBehavior.SetNull);
+            e.HasOne(x => x.Disciplina).WithMany().HasForeignKey(x => x.DisciplinaId).OnDelete(DeleteBehavior.SetNull);
+            e.HasOne(x => x.UsuarioResponsavel).WithMany().HasForeignKey(x => x.UsuarioResponsavelId).OnDelete(DeleteBehavior.SetNull);
+            e.HasIndex(x => new { x.InstrutorId, x.DataHoraUtc });
+            e.HasIndex(x => x.ProgramacaoId);
         });
 
         SnakeCaseNamingConvention.Apply(modelBuilder);

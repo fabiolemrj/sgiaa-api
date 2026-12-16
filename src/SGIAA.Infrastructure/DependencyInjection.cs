@@ -3,8 +3,10 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SGIAA.Application.Contracts.Audit;
 using SGIAA.Application.Contracts.Identity;
+using SGIAA.Application.Contracts.Comunicacao;
 using SGIAA.Application.Contracts.Persistence;
 using SGIAA.Infrastructure.Audit;
+using SGIAA.Infrastructure.Comunicacao;
 using SGIAA.Infrastructure.Identity;
 using SGIAA.Infrastructure.Persistence;
 
@@ -31,6 +33,8 @@ public static class DependencyInjection
         services.AddScoped<IAgendaRepository, AgendaRepository>();
         services.AddScoped<ICalendarioQueryRepository, CalendarioQueryRepository>();
         services.AddScoped<IReorganizacaoRepository, ReorganizacaoRepository>();
+        services.AddScoped<IEmailQueryRepository, EmailQueryRepository>();
+        services.AddScoped<IEmailSender, SmtpEmailSender>();
 
         return services;
     }
