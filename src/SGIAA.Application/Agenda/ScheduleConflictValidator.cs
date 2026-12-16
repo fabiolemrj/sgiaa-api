@@ -15,6 +15,7 @@ public class ScheduleConflictValidator
         int instrutorId,
         int disciplinaId,
         IReadOnlyList<IntervaloTempo> ocorrencias,
+        int? programacaoIdParaIgnorar = null,
         CancellationToken ct = default)
     {
         var erros = new List<string>();
@@ -58,6 +59,10 @@ public class ScheduleConflictValidator
             var dataInicio = DateOnly.FromDateTime(ocorrencias.Min(o => o.Inicio));
             var dataFim = DateOnly.FromDateTime(ocorrencias.Max(o => o.Inicio));
             var existentes = await _query.ObterEncontrosInstrutorAsync(instrutorId, dataInicio, dataFim, ct);
+            if (programacaoIdParaIgnorar.HasValue)
+            {
+                existentes = existentes.Where(e => e.ProgramacaoId != programacaoIdParaIgnorar.Value).ToList();
+            }
 
             erros.AddRange(DetectarSobreposicao(existentes, ocorrencias, "Conflito de horário do instrutor"));
         }
@@ -69,6 +74,7 @@ public class ScheduleConflictValidator
         int ambienteId,
         int turmaId,
         IReadOnlyList<IntervaloTempo> ocorrencias,
+        int? programacaoIdParaIgnorar = null,
         CancellationToken ct = default)
     {
         var erros = new List<string>();
@@ -97,6 +103,10 @@ public class ScheduleConflictValidator
             var dataInicio = DateOnly.FromDateTime(ocorrencias.Min(o => o.Inicio));
             var dataFim = DateOnly.FromDateTime(ocorrencias.Max(o => o.Inicio));
             var existentes = await _query.ObterEncontrosAmbienteAsync(ambienteId, dataInicio, dataFim, ct);
+            if (programacaoIdParaIgnorar.HasValue)
+            {
+                existentes = existentes.Where(e => e.ProgramacaoId != programacaoIdParaIgnorar.Value).ToList();
+            }
 
             erros.AddRange(DetectarSobreposicao(existentes, ocorrencias, "Conflito de ocupação do ambiente"));
         }

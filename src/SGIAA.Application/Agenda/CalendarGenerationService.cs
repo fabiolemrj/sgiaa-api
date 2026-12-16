@@ -146,13 +146,13 @@ public class CalendarGenerationService : ICalendarGenerationService
         if (programacao.InstrutorId.HasValue)
         {
             erros.AddRange(await _conflito.ValidarInstrutorAsync(
-                programacao.InstrutorId.Value, disciplina.Id, ocorrencias, ct));
+                programacao.InstrutorId.Value, disciplina.Id, ocorrencias, programacaoId, ct));
         }
 
         if (programacao.AmbienteId.HasValue)
         {
             erros.AddRange(await _conflito.ValidarAmbienteAsync(
-                programacao.AmbienteId.Value, programacao.TurmaId, ocorrencias, ct));
+                programacao.AmbienteId.Value, programacao.TurmaId, ocorrencias, programacaoId, ct));
         }
 
         return new PreviaRecalculoResponse(completa, itens, realizados.Count, futurosExistentes.Count, avisos, erros);
@@ -212,13 +212,13 @@ public class CalendarGenerationService : ICalendarGenerationService
         if (programacao.InstrutorId.HasValue)
         {
             erros.AddRange(await _conflito.ValidarInstrutorAsync(
-                programacao.InstrutorId.Value, disciplina.Id, ocorrencias, ct));
+                programacao.InstrutorId.Value, disciplina.Id, ocorrencias, ct: ct));
         }
 
         if (programacao.AmbienteId.HasValue)
         {
             erros.AddRange(await _conflito.ValidarAmbienteAsync(
-                programacao.AmbienteId.Value, programacao.TurmaId, ocorrencias, ct));
+                programacao.AmbienteId.Value, programacao.TurmaId, ocorrencias, ct: ct));
         }
 
         return new ResultadoGeracao(completa, itens, avisos, erros);

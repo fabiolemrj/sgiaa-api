@@ -216,6 +216,74 @@ public class CalendarGenerationServiceTests
         Assert.Equal(3, resultado.EncontrosFuturos.Count);
     }
 
+    [Fact]
+    public async Task RecalcularPrevia_IgnoraConflitosComEncontrosDaPropriaProgramacao()
+    {
+        var programacoes = new FakeProgramacaoRepository();
+        var encontros = new FakeEncontroRepository();
+        var query = new FakeCalendarioQueryRepository
+        {
+            Disciplina = CriarDisciplina(10, 4, 60),
+            Instrutor = new Instrutor("João"),
+            Aptidao = StatusAptidao.Apto,
+            Ambiente = new Ambiente("Sala 1", 30),
+        };
+        query.Disponibilidades.Add(new InstrutorDisponibilidade(1, DiaSemana.Segunda, PeriodoDia.Noite,
+            new TimeOnly(18, 0), new TimeOnly(22, 0)));
+        query.Disponibilidades.Add(new InstrutorDisponibilidade(1, DiaSemana.Quarta, PeriodoDia.Noite,
+            new TimeOnly(18, 0), new TimeOnly(22, 0)));
+
+        var programacao = new Programacao(
+            1, 1, 10, 1, 1, 1,
+            new DateOnly(2026, 12, 14), new DateOnly(2026, 12, 31),
+            [DiaSemana.Segunda, DiaSemana.Quarta],
+            new TimeOnly(19, 0), new TimeOnly(20, 0));
+        SetId(programacao, 1);
+        programacoes.Adicionar(programacao);
+
+        var realizado = new Encontro(1, new DateOnly(2026, 12, 14), new TimeOnly(19, 0), new TimeOnly(20, 0), 60, 1, 1);
+        realizado.MarcarRealizada();
+        encontros.AdicionarExistente(realizado);
+
+        var futuro = new Encontro(1, new DateOnly(2026, 12, 16), new TimeOnly(19, 0), new TimeOnly(20, 0), 60, 1, 1);
+        encontros.AdicionarExistente(futuro);
+        query.EncontrosInstrutor.Add(futuro);
+        query.EncontrosAmbiente.Add(futuro);
+
+        var servico = new CalendarGenerationService(programacoes, encontros, query, new ScheduleConflictValidator(query));
+
+        var resultado = await servico.RecalcularPreviaAsync(1);
+
+        Assert.True(resultado.Completa);
+        Assert.Empty(resultado.Erros);
+    }
+
+    [Fact]
+    public async Task RecalcularPrevia_BloqueiaEncontrosEmFeriadoComIntervalo()
+    {
+        var programacoes = new FakeProgramacaoRepository();
+        var encontros = new FakeEncontroRepository();
+        var query = new FakeCalendarioQueryRepository { Disciplina = CriarDisciplina(10, 8, 60) };
+        query.Feriados.Add(new FeriadoRecesso("Confraternização",
+            new DateOnly(2026, 12, 30), new DateOnly(2027, 1, 1)));
+
+        var programacao = new Programacao(
+            1, 1, 10, 1, null, null,
+            new DateOnly(2026, 12, 14), new DateOnly(2027, 1, 15),
+            [DiaSemana.Segunda, DiaSemana.Quarta],
+            new TimeOnly(19, 0), new TimeOnly(20, 0));
+        SetId(programacao, 1);
+        programacoes.Adicionar(programacao);
+
+        var servico = new CalendarGenerationService(programacoes, encontros, query, new ScheduleConflictValidator(query));
+
+        var resultado = await servico.RecalcularPreviaAsync(1);
+
+        Assert.True(resultado.Completa);
+        Assert.Equal(8, resultado.EncontrosFuturos.Count);
+        Assert.DoesNotContain(resultado.EncontrosFuturos, e => e.Data == new DateOnly(2026, 12, 30));
+    }
+
     private static Programacao CriarProgramacaoComInstrutor(int id, int disciplinaId, int instrutorId)
     {
         var programacao = new Programacao(

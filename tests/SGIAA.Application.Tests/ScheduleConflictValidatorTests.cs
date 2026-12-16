@@ -101,4 +101,41 @@ public class ScheduleConflictValidatorTests
 
         Assert.Contains(erros, e => e.Contains("Conflito de horário"));
     }
+
+    [Fact]
+    public async Task ValidarInstrutor_IgnoraEncontrosDaPropriaProgramacao()
+    {
+        var repo = new FakeCalendarioQueryRepository
+        {
+            Instrutor = new Instrutor("João"),
+            Aptidao = StatusAptidao.Apto,
+        };
+        repo.Disponibilidades.Add(new InstrutorDisponibilidade(1, DiaSemana.Segunda, PeriodoDia.Noite,
+            new TimeOnly(18, 0), new TimeOnly(22, 0)));
+        repo.EncontrosInstrutor.Add(new Encontro(7, new DateOnly(2026, 12, 14),
+            new TimeOnly(20, 0), new TimeOnly(21, 0), 60));
+
+        var validator = new ScheduleConflictValidator(repo);
+
+        var erros = await validator.ValidarInstrutorAsync(1, 10, [SegundaNoite()], programacaoIdParaIgnorar: 7);
+
+        Assert.Empty(erros);
+    }
+
+    [Fact]
+    public async Task ValidarAmbiente_IgnoraEncontrosDaPropriaProgramacao()
+    {
+        var repo = new FakeCalendarioQueryRepository
+        {
+            Ambiente = new Ambiente("Sala 1", 30),
+        };
+        repo.EncontrosAmbiente.Add(new Encontro(7, new DateOnly(2026, 12, 14),
+            new TimeOnly(20, 0), new TimeOnly(21, 0), 60));
+
+        var validator = new ScheduleConflictValidator(repo);
+
+        var erros = await validator.ValidarAmbienteAsync(1, 1, [SegundaNoite()], programacaoIdParaIgnorar: 7);
+
+        Assert.Empty(erros);
+    }
 }
