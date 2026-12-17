@@ -21,12 +21,14 @@ RUN apt-get update \
 
 WORKDIR /app
 COPY --from=build --chown=app:app /app/publish .
+COPY --chown=app:app deploy/docker/backend-entrypoint.sh /app/entrypoint.sh
+RUN chmod 755 /app/entrypoint.sh
 
 ENV ASPNETCORE_URLS=http://+:8080
 EXPOSE 8080
 
 USER app
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
-    CMD curl -fsS http://localhost:8080/health || exit 1
+    CMD curl -fsS "http://localhost:${PORT:-8080}/health" || exit 1
 
-ENTRYPOINT ["dotnet", "SGIAA.Api.dll"]
+ENTRYPOINT ["/app/entrypoint.sh"]
