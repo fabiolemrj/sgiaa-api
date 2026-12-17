@@ -67,3 +67,6 @@ TestResults/
 # ===== Logs =====
 logs/
 *.log
+
+# ===== Documentação (site gerado pelo MkDocs) =====
+site/
