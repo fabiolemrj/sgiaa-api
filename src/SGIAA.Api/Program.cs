@@ -139,6 +139,30 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
+// Comando de operação manual/pre-deploy: `dotnet SGIAA.Api.dll migrate [--seed]`.
+// Aplica migrations pendentes e, com --seed, executa o seed inicial (permissões, perfis e admin).
+if (args.Length > 0 && string.Equals(args[0], "migrate", StringComparison.OrdinalIgnoreCase))
+{
+    using var scopeMigracao = app.Services.CreateScope();
+    var dbMigracao = scopeMigracao.ServiceProvider.GetRequiredService<SgiaaDbContext>();
+
+    await dbMigracao.Database.MigrateAsync();
+
+    if (args.Skip(1).Any(argumento => string.Equals(argumento, "--seed", StringComparison.OrdinalIgnoreCase)))
+    {
+        var usuariosAdicionais = app.Configuration
+            .GetSection("Seed:AdditionalUsers")
+            .Get<List<SeedUser>>() ?? [];
+        await DatabaseSeeder.SeedAsync(
+            scopeMigracao.ServiceProvider,
+            app.Configuration["Seed:AdminEmail"],
+            app.Configuration["Seed:AdminPassword"],
+            usuariosAdicionais);
+    }
+
+    return;
+}
+
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
