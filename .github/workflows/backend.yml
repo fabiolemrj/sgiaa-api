@@ -1,0 +1,38 @@
+name: backend
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore
+        run: dotnet restore
+
+      - name: Build
+        run: dotnet build --configuration Release --no-restore
+
+      - name: Test
+        run: dotnet test --configuration Release --no-build --verbosity normal
+
+      - name: Publish API
+        run: dotnet publish src/SGIAA.Api/SGIAA.Api.csproj --configuration Release --no-restore --output artifacts/api /p:UseAppHost=false
+
+      - name: Upload API artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sgiaa-api
+          path: artifacts/api
+          if-no-files-found: error

@@ -19,7 +19,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\backend\SGIAA.Domain\SGIAA.Domain.csproj" />
+    <ProjectReference Include="..\..\src\SGIAA.Domain\SGIAA.Domain.csproj" />
   </ItemGroup>
 
 </Project>

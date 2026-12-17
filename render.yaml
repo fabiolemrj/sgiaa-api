@@ -1,0 +1,60 @@
+services:
+  - type: pserv
+    name: sgiaa-mysql
+    runtime: image
+    image:
+      url: docker.io/library/mysql:8.4
+    region: ohio
+    plan: 1c-2g
+    envVars:
+      - key: MYSQL_DATABASE
+        value: sgiaa
+      - key: MYSQL_USER
+        value: sgiaa_app
+      - key: MYSQL_PASSWORD
+        sync: false
+      - key: MYSQL_ROOT_PASSWORD
+        sync: false
+    disk:
+      name: mysql-data
+      mountPath: /var/lib/mysql
+      sizeGB: 10
+
+  - type: web
+    name: sgiaa-api
+    runtime: docker
+    region: ohio
+    plan: 1c-2g
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    preDeployCommand: dotnet SGIAA.Api.dll migrate
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: ASPNETCORE_FORWARDEDHEADERS_ENABLED
+        value: "true"
+      - key: ConnectionStrings__SgiaaDb
+        sync: false
+      - key: Jwt__Issuer
+        value: SGIAA
+      - key: Jwt__Audience
+        value: SGIAA
+      - key: Jwt__SigningKey
+        sync: false
+      - key: Jwt__AccessTokenMinutes
+        value: "60"
+      - key: Jwt__RefreshTokenDays
+        value: "14"
+      - key: Cors__Origins__0
+        value: https://sgiaa-web.onrender.com
+      - key: Seed__AdminEmail
+        sync: false
+      - key: Seed__AdminPassword
+        sync: false
+      - key: Sistema__DireitosAutorais__Titular
+        value: Fabio Leite
+      - key: Sistema__DireitosAutorais__Ano
+        value: "2026"
+      - key: Sistema__RepositorioUrl
+        value: https://github.com/fabiolemrj/sgiaa-api

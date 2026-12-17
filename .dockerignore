@@ -6,11 +6,9 @@ tests
 .env
 .env.*
 !.env.example
-**/node_modules
-**/dist
 **/bin
 **/obj
-**/.angular
 docker-compose.override.yml
 backups
 *.md
+artifacts

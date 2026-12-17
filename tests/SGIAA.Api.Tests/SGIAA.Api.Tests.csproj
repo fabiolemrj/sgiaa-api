@@ -21,8 +21,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\backend\SGIAA.Api\SGIAA.Api.csproj" />
-    <ProjectReference Include="..\..\src\backend\SGIAA.Application\SGIAA.Application.csproj" />
+    <ProjectReference Include="..\..\src\SGIAA.Api\SGIAA.Api.csproj" />
+    <ProjectReference Include="..\..\src\SGIAA.Application\SGIAA.Application.csproj" />
   </ItemGroup>
 
 </Project>

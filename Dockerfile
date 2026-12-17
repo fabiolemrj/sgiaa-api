@@ -1,14 +1,14 @@
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 
-COPY src/backend/SGIAA.Domain/SGIAA.Domain.csproj src/backend/SGIAA.Domain/
-COPY src/backend/SGIAA.Application/SGIAA.Application.csproj src/backend/SGIAA.Application/
-COPY src/backend/SGIAA.Infrastructure/SGIAA.Infrastructure.csproj src/backend/SGIAA.Infrastructure/
-COPY src/backend/SGIAA.Api/SGIAA.Api.csproj src/backend/SGIAA.Api/
-RUN dotnet restore src/backend/SGIAA.Api/SGIAA.Api.csproj
+COPY src/SGIAA.Domain/SGIAA.Domain.csproj src/SGIAA.Domain/
+COPY src/SGIAA.Application/SGIAA.Application.csproj src/SGIAA.Application/
+COPY src/SGIAA.Infrastructure/SGIAA.Infrastructure.csproj src/SGIAA.Infrastructure/
+COPY src/SGIAA.Api/SGIAA.Api.csproj src/SGIAA.Api/
+RUN dotnet restore src/SGIAA.Api/SGIAA.Api.csproj
 
-COPY src/backend/ src/backend/
-RUN dotnet publish src/backend/SGIAA.Api/SGIAA.Api.csproj \
+COPY src/ src/
+RUN dotnet publish src/SGIAA.Api/SGIAA.Api.csproj \
     --configuration Release \
     --no-restore \
     --output /app/publish \

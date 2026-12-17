@@ -1,0 +1,76 @@
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: sgiaa-mysql
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-sgiaa}
+      MYSQL_USER: ${MYSQL_USER:-sgiaa_app}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?defina MYSQL_PASSWORD no .env}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?defina MYSQL_ROOT_PASSWORD no .env}
+    ports:
+      - "127.0.0.1:${MYSQL_PORT:-3306}:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    networks:
+      - sgiaa
+    restart: unless-stopped
+
+  api:
+    image: ${SGIAA_API_IMAGE:-sgiaa-api:local}
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: sgiaa-api
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__SgiaaDb: "Server=mysql;Port=3306;Database=${MYSQL_DATABASE:-sgiaa};User=${MYSQL_USER:-sgiaa_app};Password=${MYSQL_PASSWORD:?defina MYSQL_PASSWORD no .env};"
+      Jwt__Issuer: ${Jwt__Issuer:-SGIAA}
+      Jwt__Audience: ${Jwt__Audience:-SGIAA}
+      Jwt__SigningKey: ${Jwt__SigningKey:?defina Jwt__SigningKey no .env}
+      Jwt__AccessTokenMinutes: ${Jwt__AccessTokenMinutes:-60}
+      Jwt__RefreshTokenDays: ${Jwt__RefreshTokenDays:-14}
+      Cors__Origins__0: ${Cors__Origins__0:-http://localhost:8080}
+      Seed__AdminEmail: ${Seed__AdminEmail:-admin@sgiaa.local}
+      Seed__AdminPassword: ${Seed__AdminPassword:?defina Seed__AdminPassword no .env}
+      Seed__AdditionalUsers__0__Nome: ${Seed__AdditionalUsers__0__Nome:-}
+      Seed__AdditionalUsers__0__Email: ${Seed__AdditionalUsers__0__Email:-}
+      Seed__AdditionalUsers__0__Senha: ${Seed__AdditionalUsers__0__Senha:-}
+      Seed__AdditionalUsers__0__Perfil: ${Seed__AdditionalUsers__0__Perfil:-}
+      SMTP__Host: ${SMTP__Host:-}
+      SMTP__Port: ${SMTP__Port:-587}
+      SMTP__User: ${SMTP__User:-}
+      SMTP__Password: ${SMTP__Password:-}
+      SMTP__From: ${SMTP__From:-}
+      SMTP__EnableSsl: ${SMTP__EnableSsl:-true}
+      SMTP__TimeoutSeconds: ${SMTP__TimeoutSeconds:-30}
+      Sistema__DireitosAutorais__Titular: ${Sistema__DireitosAutorais__Titular:-}
+      Sistema__DireitosAutorais__Ano: ${Sistema__DireitosAutorais__Ano:-0}
+      Sistema__RepositorioUrl: ${Sistema__RepositorioUrl:-}
+    depends_on:
+      mysql:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${API_PORT:-5116}:8080"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    networks:
+      - sgiaa
+    restart: unless-stopped
+
+networks:
+  sgiaa:
+    driver: bridge
+
+volumes:
+  mysql-data:
