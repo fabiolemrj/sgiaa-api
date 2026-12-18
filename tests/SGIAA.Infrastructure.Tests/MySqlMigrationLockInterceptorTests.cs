@@ -14,8 +14,8 @@ public class MySqlMigrationLockInterceptorTests
 
         _interceptor.ScalarExecuting(command, null!, default);
 
-        Assert.Contains("IFNULL(RELEASE_LOCK('__EFMigrationsLock'), 0)", command.CommandText);
-        Assert.Contains("AS SIGNED", command.CommandText);
+        Assert.Contains("RELEASE_LOCK('__EFMigrationsLock') = 1", command.CommandText);
+        Assert.Contains("9223372036854775807, 0)", command.CommandText);
     }
 
     [Fact]
@@ -26,7 +26,7 @@ public class MySqlMigrationLockInterceptorTests
         await _interceptor.ScalarExecutingAsync(command, null!, default);
 
         Assert.Contains("GET_LOCK('__EFMigrationsLock', 60) = 1", command.CommandText);
-        Assert.Contains(", -1)", command.CommandText);
+        Assert.Contains("9223372036854775807, -1)", command.CommandText);
     }
 
     [Fact]

@@ -11,10 +11,10 @@ namespace SGIAA.Infrastructure.Persistence;
 public sealed class MySqlMigrationLockInterceptor : DbCommandInterceptor
 {
     private const string GetLockSql =
-        "SELECT CAST(IF(GET_LOCK('__EFMigrationsLock', 60) = 1, 1, -1) AS SIGNED);";
+        "SELECT IF(GET_LOCK('__EFMigrationsLock', 60) = 1, 9223372036854775807, -1);";
 
     private const string ReleaseLockSql =
-        "SELECT CAST(IFNULL(RELEASE_LOCK('__EFMigrationsLock'), 0) AS SIGNED);";
+        "SELECT IF(RELEASE_LOCK('__EFMigrationsLock') = 1, 9223372036854775807, 0);";
 
     public override InterceptionResult<object> ScalarExecuting(
         DbCommand command,
