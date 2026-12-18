@@ -48,6 +48,8 @@ services:
         value: "14"
       - key: Cors__Origins__0
         value: https://sgiaa-web.onrender.com
+      - key: Cors__Origins__1
+        value: http://localhost:4200
       - key: Seed__AdminEmail
         sync: false
       - key: Seed__AdminPassword
