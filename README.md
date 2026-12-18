@@ -82,6 +82,8 @@ O envio manual de e-mails usa a interface `IEmailSender`, selecionada por `Email
 
 Na Resend e no SendGrid o remetente (`EmailApi__From`) precisa estar verificado na conta do provedor.
 
+O corpo é armazenado e editado em texto puro, e cada envio inclui automaticamente uma versão HTML discreta (tabela simples para os campos `Rótulo: valor` e tipografia neutra) gerada por `EmailHtmlFormatter`.
+
 ## Deploy no Render
 
 O `render.yaml` define os serviços `sgiaa-mysql` (Private Service) e `sgiaa-api` (Web Service) com `dockerfilePath: ./Dockerfile`.

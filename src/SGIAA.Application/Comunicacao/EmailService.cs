@@ -197,20 +197,37 @@ public class EmailService : IEmailService
         var sb = new StringBuilder();
         sb.AppendLine($"Olá, {contexto.Instrutor.NomeCompleto}.");
         sb.AppendLine();
-        sb.AppendLine("Seguem os dados atuais da programação:");
+        sb.AppendLine("Segue o resumo atualizado da programação de aulas.");
         sb.AppendLine();
         sb.AppendLine($"Curso: {programacao.Curso.Nome}");
         sb.AppendLine($"Módulo: {disciplina.Modulo.Nome}");
         sb.AppendLine($"Disciplina: {disciplina.Nome}");
         sb.AppendLine($"Carga horária: {disciplina.CargaHoraria} h");
-        sb.AppendLine($"Data de início: {programacao.DataInicial.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}");
-        sb.AppendLine($"Data de término: {programacao.DataFinal.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}");
-        sb.AppendLine($"Dias da semana: {string.Join(", ", programacao.DiasSemana.OrderBy(d => d).Select(NomeDia))}");
-        sb.AppendLine($"Horários: {programacao.HoraInicio.ToString("HH:mm", CultureInfo.InvariantCulture)} às {programacao.HoraFim.ToString("HH:mm", CultureInfo.InvariantCulture)}");
+        sb.AppendLine($"Período: {programacao.DataInicial.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)} a {programacao.DataFinal.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}");
+        sb.AppendLine($"Dias da semana: {FormatarDias(programacao.DiasSemana)}");
+        sb.AppendLine($"Horário: {programacao.HoraInicio.ToString("HH:mm", CultureInfo.InvariantCulture)} às {programacao.HoraFim.ToString("HH:mm", CultureInfo.InvariantCulture)}");
         sb.AppendLine($"Turma: {programacao.Turma.Codigo}");
         sb.AppendLine($"Ambiente: {ambiente}");
-        sb.AppendLine($"Observações: {(string.IsNullOrWhiteSpace(observacoes) ? "Nenhuma" : observacoes)}");
+        if (!string.IsNullOrWhiteSpace(observacoes))
+        {
+            sb.AppendLine();
+            sb.AppendLine($"Observações: {observacoes}");
+        }
+        sb.AppendLine();
+        sb.AppendLine("Atenciosamente,");
+        sb.AppendLine("Sistema SGIAA");
         return sb.ToString().Trim();
+    }
+
+    private static string FormatarDias(IEnumerable<DiaSemana> dias)
+    {
+        var nomes = dias.OrderBy(d => d).Select(NomeDia).ToList();
+        return nomes.Count switch
+        {
+            0 => "Não definidos",
+            1 => nomes[0],
+            _ => $"{string.Join(", ", nomes.Take(nomes.Count - 1))} e {nomes[^1]}"
+        };
     }
 
     private static string NomeDia(DiaSemana dia) => dia switch

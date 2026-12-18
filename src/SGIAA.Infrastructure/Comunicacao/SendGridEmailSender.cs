@@ -25,7 +25,8 @@ public class SendGridEmailSender : HttpEmailSenderBase
         string remetente,
         string destinatario,
         string assunto,
-        string corpo)
+        string corpo,
+        string corpoHtml)
     {
         var endereco = MailAddress.TryCreate(remetente, out var parsed)
             ? parsed
@@ -45,7 +46,8 @@ public class SendGridEmailSender : HttpEmailSenderBase
             subject = assunto,
             content = new[]
             {
-                new { type = "text/plain", value = corpo }
+                new { type = "text/plain", value = corpo },
+                new { type = "text/html", value = corpoHtml }
             }
         };
     }

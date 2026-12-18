@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using SGIAA.Application.Contracts.Comunicacao;
 using SGIAA.Application.Options;
+using SGIAA.Application.Comunicacao;
 
 namespace SGIAA.Infrastructure.Comunicacao;
 
@@ -31,7 +32,13 @@ public abstract class HttpEmailSenderBase : IEmailSender
 
     protected abstract string NomeProvedor { get; }
     protected abstract string UrlEnvio { get; }
-    protected abstract object MontarPayload(string remetente, string destinatario, string assunto, string corpo);
+
+    protected abstract object MontarPayload(
+        string remetente,
+        string destinatario,
+        string assunto,
+        string corpo,
+        string corpoHtml);
 
     protected string FromName => _apiOptions.FromName?.Trim() ?? string.Empty;
 
@@ -59,7 +66,8 @@ public abstract class HttpEmailSenderBase : IEmailSender
 
             using var request = new HttpRequestMessage(HttpMethod.Post, UrlEnvio);
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
-            var payload = MontarPayload(remetente, destinatario.Trim(), assunto.Trim(), corpo);
+            var corpoHtml = EmailHtmlFormatter.Formatar(corpo);
+            var payload = MontarPayload(remetente, destinatario.Trim(), assunto.Trim(), corpo, corpoHtml);
             request.Content = new StringContent(
                 JsonSerializer.Serialize(payload),
                 Encoding.UTF8,
