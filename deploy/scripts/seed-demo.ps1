@@ -131,25 +131,25 @@ if (-not (Find-ByField -List $sequencias -Field 'disciplinaId' -Value $banco.id)
     Write-Host '  Criada sequência 2: Banco de Dados Relacional'
 }
 
-$periodo = Ensure-Item -ListPath 'periodos-letivos' -Field 'nome' -Value '2027.1' -CreatePath 'periodos-letivos' -Body @{
-    nome        = '2027.1'
-    dataInicial = '2027-02-01'
-    dataFinal   = '2027-06-30'
+$periodo = Ensure-Item -ListPath 'periodos-letivos' -Field 'nome' -Value '2026.2' -CreatePath 'periodos-letivos' -Body @{
+    nome        = '2026.2'
+    dataInicial = '2026-08-03'
+    dataFinal   = '2026-12-11'
 }
 
-$turma = Ensure-Item -ListPath 'turmas' -Field 'codigo' -Value 'TDS-2027-1A' -CreatePath 'turmas' -Body @{
-    codigo          = 'TDS-2027-1A'
+$turma = Ensure-Item -ListPath 'turmas' -Field 'codigo' -Value 'TDS-2026-2A' -CreatePath 'turmas' -Body @{
+    codigo          = 'TDS-2026-2A'
     cursoId         = $curso.id
-    dataInicio      = '2027-02-01'
-    dataFim         = '2027-06-30'
+    dataInicio      = '2026-08-03'
+    dataFim         = '2026-12-11'
     quantidadeAlunos = 30
     periodoLetivoId = $periodo.id
 }
 
-$feriado = Ensure-Item -ListPath 'feriados-recessos' -Field 'nome' -Value 'Recesso de exemplo' -CreatePath 'feriados-recessos' -Body @{
-    nome        = 'Recesso de exemplo'
-    dataInicio  = '2027-02-15'
-    descricao   = 'Data sem aula usada para demonstrar a geração do calendário.'
+$feriado = Ensure-Item -ListPath 'feriados-recessos' -Field 'nome' -Value 'Independência do Brasil' -CreatePath 'feriados-recessos' -Body @{
+    nome        = 'Independência do Brasil'
+    dataInicio  = '2026-09-07'
+    descricao   = 'Feriado nacional sem aula usado para demonstrar a geração do calendário.'
 }
 
 # ---------------- Instrutores e detalhes ----------------
@@ -322,8 +322,8 @@ if ($null -eq $progLogica) {
         turmaId      = $turma.id
         instrutorId  = $ana.id
         ambienteId   = $sala.id
-        dataInicial  = '2027-02-01'
-        dataFinal    = '2027-03-05'
+        dataInicial  = '2026-08-03'
+        dataFinal    = '2026-08-26'
         diasSemana   = @(1, 3)
         horaInicio   = '19:00:00'
         horaFim      = '21:00:00'
@@ -340,8 +340,8 @@ if ($null -eq $progBanco) {
         turmaId      = $turma.id
         instrutorId  = $ana.id
         ambienteId   = $lab.id
-        dataInicial  = '2027-03-08'
-        dataFinal    = '2027-04-09'
+        dataInicial  = '2026-08-31'
+        dataFinal    = '2026-09-28'
         diasSemana   = @(1, 3)
         horaInicio   = '19:00:00'
         horaFim      = '21:00:00'
