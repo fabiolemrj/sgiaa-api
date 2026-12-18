@@ -21,7 +21,7 @@ public static class DependencyInjection
 
         services.AddDbContext<SgiaaDbContext>(options => options
             .UseMySQL(connectionString)
-            .AddInterceptors(new MySqlMigrationLockInterceptor()));
+            .AddInterceptors(new MySqlMigrationInterceptor()));
 
         services.AddScoped<IUsuarioRepository, UsuarioRepository>();
         services.AddScoped<IPasswordHasher, PasswordHasher>();
