@@ -8,5 +8,6 @@ public interface IEmailSender
         string destinatario,
         string assunto,
         string corpo,
+        IReadOnlyList<string>? copias = null,
         CancellationToken ct = default);
 }

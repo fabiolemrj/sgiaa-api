@@ -20,6 +20,8 @@ public class EmailService : IEmailService
 {
     private const int LimiteAssunto = 300;
     private const int LimiteEndereco = 255;
+    private const int LimiteCopias = 5;
+    private const int LimiteEmailsCopia = 1000;
     private const int LimiteObservacoes = 1000;
     private const int LimiteDetalheFalha = 1000;
 
@@ -83,12 +85,14 @@ public class EmailService : IEmailService
         ValidarCorpo(corpo);
         ValidarObservacoes(observacoes);
 
+        var copias = NormalizarCopias(request.EmailsCopia, endereco!);
+        var emailsCopia = copias.Count > 0 ? string.Join(", ", copias) : null;
         corpo = GarantirAssinatura(corpo!);
 
         EmailSendResult resultado;
         try
         {
-            resultado = await _emailSender.EnviarAsync(endereco!, assunto!, corpo!, ct);
+            resultado = await _emailSender.EnviarAsync(endereco!, assunto!, corpo!, copias, ct);
         }
         catch (Exception) when (!ct.IsCancellationRequested)
         {
@@ -110,7 +114,8 @@ public class EmailService : IEmailService
             corpo!,
             observacoes,
             resultado.Sucesso ? ResultadoEnvioEmail.Enviado : ResultadoEnvioEmail.Falha,
-            detalheFalha);
+            detalheFalha,
+            emailsCopia);
 
         await _envios.AdicionarAsync(envio, ct);
 
@@ -122,7 +127,7 @@ public class EmailService : IEmailService
                 usuarioId: _usuarioContexto.UsuarioId,
                 entidade: "EmailEnvio",
                 registroId: envio.Id.ToString(),
-                valoresNovos: $"InstrutorId={contexto.Instrutor.Id};ProgramacaoId={contexto.Programacao.Id};Destinatario={endereco};Assunto={assunto}",
+                valoresNovos: $"InstrutorId={contexto.Instrutor.Id};ProgramacaoId={contexto.Programacao.Id};Destinatario={endereco};Assunto={assunto}{(emailsCopia is null ? string.Empty : $";EmailsCopia={emailsCopia}")}",
                 resultado: resultado.Sucesso ? "Sucesso" : "Falha"),
             ct);
 
@@ -264,6 +269,64 @@ public class EmailService : IEmailService
             !endereco.Address.Equals(email, StringComparison.OrdinalIgnoreCase))
         {
             throw new ValidacaoException("E-mail de destino inválido.");
+        }
+    }
+
+    private static IReadOnlyList<string> NormalizarCopias(string? emailsCopia, string enderecoPrincipal)
+    {
+        if (string.IsNullOrWhiteSpace(emailsCopia))
+        {
+            return [];
+        }
+
+        var itens = emailsCopia
+            .Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Where(item => !string.IsNullOrWhiteSpace(item))
+            .ToList();
+
+        if (itens.Count == 0)
+        {
+            return [];
+        }
+
+        var resultado = new List<string>();
+        var vistos = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { enderecoPrincipal.Trim() };
+        foreach (var item in itens)
+        {
+            ValidarEmailCopia(item);
+            if (vistos.Add(item))
+            {
+                resultado.Add(item);
+            }
+        }
+
+        if (resultado.Count > LimiteCopias)
+        {
+            throw new ValidacaoException($"Informe no máximo {LimiteCopias} e-mails em cópia.");
+        }
+
+        var normalizado = string.Join(", ", resultado);
+        if (normalizado.Length > LimiteEmailsCopia)
+        {
+            throw new ValidacaoException(
+                $"A lista de e-mails em cópia deve ter no máximo {LimiteEmailsCopia} caracteres.");
+        }
+
+        return resultado;
+    }
+
+    private static void ValidarEmailCopia(string email)
+    {
+        if (email.Length > LimiteEndereco)
+        {
+            throw new ValidacaoException(
+                $"Cada e-mail em cópia deve ter no máximo {LimiteEndereco} caracteres.");
+        }
+
+        if (!MailAddress.TryCreate(email, out var endereco) ||
+            !endereco.Address.Equals(email, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new ValidacaoException($"E-mail em cópia inválido: {email}.");
         }
     }
 

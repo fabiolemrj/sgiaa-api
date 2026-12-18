@@ -25,6 +25,7 @@ public class SmtpEmailSender : IEmailSender
         string destinatario,
         string assunto,
         string corpo,
+        IReadOnlyList<string>? copias = null,
         CancellationToken ct = default)
     {
         try
@@ -37,6 +38,13 @@ public class SmtpEmailSender : IEmailSender
             using var mensagem = new MailMessage();
             mensagem.From = new MailAddress(_options.From.Trim());
             mensagem.To.Add(new MailAddress(destinatario.Trim()));
+            if (copias is not null)
+            {
+                foreach (var copia in copias)
+                {
+                    mensagem.CC.Add(new MailAddress(copia.Trim()));
+                }
+            }
             mensagem.Subject = assunto.Trim();
             mensagem.Body = corpo;
             mensagem.BodyEncoding = Encoding.UTF8;

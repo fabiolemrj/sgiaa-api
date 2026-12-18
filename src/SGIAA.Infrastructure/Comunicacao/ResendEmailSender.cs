@@ -24,11 +24,22 @@ public class ResendEmailSender : HttpEmailSenderBase
         string remetente,
         string destinatario,
         string assunto,
-        string corpo) => new
+        string corpo,
+        IReadOnlyList<string>? copias)
     {
-        from = NomeRemetenteFormatado(),
-        to = new[] { destinatario },
-        subject = assunto,
-        text = corpo
-    };
+        var payload = new Dictionary<string, object?>
+        {
+            ["from"] = NomeRemetenteFormatado(),
+            ["to"] = new[] { destinatario },
+            ["subject"] = assunto,
+            ["text"] = corpo
+        };
+
+        if (copias is { Count: > 0 })
+        {
+            payload["cc"] = copias.ToArray();
+        }
+
+        return payload;
+    }
 }

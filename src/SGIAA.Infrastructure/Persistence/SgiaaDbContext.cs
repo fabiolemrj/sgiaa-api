@@ -325,6 +325,7 @@ public class SgiaaDbContext : DbContext
             e.ToTable("email_envio");
             e.Property(x => x.DisciplinaNome).HasMaxLength(200).IsRequired();
             e.Property(x => x.EnderecoDestino).HasMaxLength(255).IsRequired();
+            e.Property(x => x.EmailsCopia).HasMaxLength(1000);
             e.Property(x => x.Assunto).HasMaxLength(300).IsRequired();
             e.Property(x => x.Corpo).IsRequired();
             e.Property(x => x.Observacoes).HasMaxLength(1000);

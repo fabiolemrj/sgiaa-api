@@ -16,6 +16,7 @@ public class EmailEnvio : BaseEntity
     public string DisciplinaNome { get; private set; } = string.Empty;
     public int? UsuarioResponsavelId { get; private set; }
     public string EnderecoDestino { get; private set; } = string.Empty;
+    public string? EmailsCopia { get; private set; }
     public string Assunto { get; private set; } = string.Empty;
     public string Corpo { get; private set; } = string.Empty;
     public string? Observacoes { get; private set; }
@@ -41,7 +42,8 @@ public class EmailEnvio : BaseEntity
         string corpo,
         string? observacoes,
         ResultadoEnvioEmail resultado,
-        string? detalheFalha = null)
+        string? detalheFalha = null,
+        string? emailsCopia = null)
     {
         if (instrutorId <= 0)
         {
@@ -60,6 +62,7 @@ public class EmailEnvio : BaseEntity
         DisciplinaNome = disciplinaNome.Trim();
         UsuarioResponsavelId = usuarioResponsavelId;
         EnderecoDestino = enderecoDestino.Trim();
+        EmailsCopia = string.IsNullOrWhiteSpace(emailsCopia) ? null : emailsCopia.Trim();
         Assunto = assunto.Trim();
         Corpo = corpo.Trim();
         Observacoes = string.IsNullOrWhiteSpace(observacoes) ? null : observacoes.Trim();

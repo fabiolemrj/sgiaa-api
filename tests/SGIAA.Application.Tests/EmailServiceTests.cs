@@ -84,17 +84,20 @@ public class EmailServiceTests
         public string? UltimoDestinatario { get; private set; }
         public string? UltimoAssunto { get; private set; }
         public string? UltimoCorpo { get; private set; }
+        public IReadOnlyList<string>? UltimasCopias { get; private set; }
 
         public Task<EmailSendResult> EnviarAsync(
             string destinatario,
             string assunto,
             string corpo,
+            IReadOnlyList<string>? copias = null,
             CancellationToken ct = default)
         {
             Chamadas++;
             UltimoDestinatario = destinatario;
             UltimoAssunto = assunto;
             UltimoCorpo = corpo;
+            UltimasCopias = copias;
             return Task.FromResult(Resultado);
         }
     }
@@ -260,6 +263,64 @@ public class EmailServiceTests
         Assert.Single(ctx.Auditoria.Eventos);
         Assert.Equal("EnvioEmail", ctx.Auditoria.Eventos[0].Operacao);
         Assert.Equal("Sucesso", ctx.Auditoria.Eventos[0].Resultado);
+    }
+
+    [Fact]
+    public async Task Enviar_ComEmailsCopia_NormalizaEDespacha()
+    {
+        var ctx = CriarContexto();
+
+        var resultado = await ctx.Service.EnviarAsync(
+            new EnviarEmailRequest(
+                5,
+                10,
+                "destino@escola.test",
+                "Assunto",
+                "Corpo",
+                null,
+                " copia1@escola.test; copia2@escola.test, COPIA1@escola.test ; destino@escola.test "));
+
+        Assert.True(resultado.Enviado);
+        Assert.Equal(new[] { "copia1@escola.test", "copia2@escola.test" }, ctx.Sender.UltimasCopias);
+        Assert.Equal("copia1@escola.test, copia2@escola.test", ctx.Envios.Envios[0].EmailsCopia);
+    }
+
+    [Fact]
+    public async Task Enviar_SemEmailsCopia_EnviaListaVazia()
+    {
+        var ctx = CriarContexto();
+
+        await ctx.Service.EnviarAsync(
+            new EnviarEmailRequest(5, 10, "destino@escola.test", "Assunto", "Corpo"));
+
+        Assert.NotNull(ctx.Sender.UltimasCopias);
+        Assert.Empty(ctx.Sender.UltimasCopias!);
+        Assert.Null(ctx.Envios.Envios[0].EmailsCopia);
+    }
+
+    [Fact]
+    public async Task Enviar_ComCopiaInvalida_LancaValidacaoSemEnviar()
+    {
+        var ctx = CriarContexto();
+
+        await Assert.ThrowsAsync<ValidacaoException>(() => ctx.Service.EnviarAsync(
+            new EnviarEmailRequest(5, 10, "destino@escola.test", "Assunto", "Corpo", null, "copia-invalida")));
+
+        Assert.Equal(0, ctx.Sender.Chamadas);
+        Assert.Empty(ctx.Envios.Envios);
+    }
+
+    [Fact]
+    public async Task Enviar_ComMaisDeCincoCopias_LancaValidacaoSemEnviar()
+    {
+        var ctx = CriarContexto();
+        var copias = string.Join(", ", Enumerable.Range(1, 6).Select(i => $"copia{i}@escola.test"));
+
+        await Assert.ThrowsAsync<ValidacaoException>(() => ctx.Service.EnviarAsync(
+            new EnviarEmailRequest(5, 10, "destino@escola.test", "Assunto", "Corpo", null, copias)));
+
+        Assert.Equal(0, ctx.Sender.Chamadas);
+        Assert.Empty(ctx.Envios.Envios);
     }
 
     [Fact]

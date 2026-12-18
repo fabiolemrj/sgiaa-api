@@ -24,7 +24,8 @@ public record EnviarEmailRequest(
     string EnderecoDestino,
     string Assunto,
     string Corpo,
-    string? Observacoes = null);
+    string? Observacoes = null,
+    string? EmailsCopia = null);
 
 public record EnvioEmailResponse(
     int Id,
@@ -41,6 +42,7 @@ public record EmailEnvioResponse(
     int? DisciplinaId,
     string DisciplinaNome,
     string EnderecoDestino,
+    string? EmailsCopia,
     DateTime DataHoraUtc,
     int? UsuarioResponsavelId,
     string? UsuarioResponsavelNome,
@@ -57,6 +59,7 @@ public record EmailEnvioResponse(
         envio.DisciplinaId,
         envio.DisciplinaNome,
         envio.EnderecoDestino,
+        envio.EmailsCopia,
         envio.DataHoraUtc,
         envio.UsuarioResponsavelId,
         envio.UsuarioResponsavel?.Nome,

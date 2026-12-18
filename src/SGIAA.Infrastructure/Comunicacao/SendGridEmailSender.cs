@@ -25,7 +25,8 @@ public class SendGridEmailSender : HttpEmailSenderBase
         string remetente,
         string destinatario,
         string assunto,
-        string corpo)
+        string corpo,
+        IReadOnlyList<string>? copias)
     {
         var endereco = MailAddress.TryCreate(remetente, out var parsed)
             ? parsed
@@ -35,12 +36,19 @@ public class SendGridEmailSender : HttpEmailSenderBase
             ? endereco.DisplayName
             : string.IsNullOrWhiteSpace(FromName) ? null : FromName;
 
+        var personalizacao = new Dictionary<string, object?>
+        {
+            ["to"] = new[] { new { email = destinatario } }
+        };
+
+        if (copias is { Count: > 0 })
+        {
+            personalizacao["cc"] = copias.Select(copia => new { email = copia }).ToArray();
+        }
+
         return new
         {
-            personalizations = new[]
-            {
-                new { to = new[] { new { email = destinatario } } }
-            },
+            personalizations = new[] { personalizacao },
             from = new { email = emailRemetente, name = nome },
             subject = assunto,
             content = new[]

@@ -77,6 +77,30 @@ public class EmailHttpSendersTests
     }
 
     [Fact]
+    public async Task Resend_ComCopias_IncluiCcNoPayload()
+    {
+        var handler = new FakeHttpMessageHandler(HttpStatusCode.OK, "{\"id\":\"abc\"}");
+        var sender = new ResendEmailSender(
+            new HttpClient(handler),
+            Options.Create(ApiOptions("Resend")),
+            Options.Create(SemSmtp()),
+            NullLogger<ResendEmailSender>.Instance);
+
+        var resultado = await sender.EnviarAsync(
+            "destino@exemplo.com",
+            "Assunto",
+            "Corpo",
+            new[] { "copia1@exemplo.com", "copia2@exemplo.com" });
+
+        Assert.True(resultado.Sucesso);
+        using var payload = JsonDocument.Parse(handler.UltimoCorpo!);
+        var cc = payload.RootElement.GetProperty("cc");
+        Assert.Equal(2, cc.GetArrayLength());
+        Assert.Equal("copia1@exemplo.com", cc[0].GetString());
+        Assert.Equal("copia2@exemplo.com", cc[1].GetString());
+    }
+
+    [Fact]
     public async Task Resend_QuandoApiRetornaErro_RetornaDetalhe()
     {
         var handler = new FakeHttpMessageHandler(
@@ -138,6 +162,30 @@ public class EmailHttpSendersTests
         Assert.Equal(1, conteudo.GetArrayLength());
         Assert.Equal("text/plain", conteudo[0].GetProperty("type").GetString());
         Assert.Equal("Corpo teste", conteudo[0].GetProperty("value").GetString());
+    }
+
+    [Fact]
+    public async Task SendGrid_ComCopias_IncluiCcNaPersonalizacao()
+    {
+        var handler = new FakeHttpMessageHandler(HttpStatusCode.Accepted, "");
+        var sender = new SendGridEmailSender(
+            new HttpClient(handler),
+            Options.Create(ApiOptions("SendGrid")),
+            Options.Create(SemSmtp()),
+            NullLogger<SendGridEmailSender>.Instance);
+
+        var resultado = await sender.EnviarAsync(
+            "destino@exemplo.com",
+            "Assunto",
+            "Corpo",
+            new[] { "copia1@exemplo.com", "copia2@exemplo.com" });
+
+        Assert.True(resultado.Sucesso);
+        using var payload = JsonDocument.Parse(handler.UltimoCorpo!);
+        var cc = payload.RootElement.GetProperty("personalizations")[0].GetProperty("cc");
+        Assert.Equal(2, cc.GetArrayLength());
+        Assert.Equal("copia1@exemplo.com", cc[0].GetProperty("email").GetString());
+        Assert.Equal("copia2@exemplo.com", cc[1].GetProperty("email").GetString());
     }
 
     [Fact]

@@ -32,7 +32,12 @@ public abstract class HttpEmailSenderBase : IEmailSender
     protected abstract string NomeProvedor { get; }
     protected abstract string UrlEnvio { get; }
 
-    protected abstract object MontarPayload(string remetente, string destinatario, string assunto, string corpo);
+    protected abstract object MontarPayload(
+        string remetente,
+        string destinatario,
+        string assunto,
+        string corpo,
+        IReadOnlyList<string>? copias);
 
     protected string FromName => _apiOptions.FromName?.Trim() ?? string.Empty;
 
@@ -40,6 +45,7 @@ public abstract class HttpEmailSenderBase : IEmailSender
         string destinatario,
         string assunto,
         string corpo,
+        IReadOnlyList<string>? copias = null,
         CancellationToken ct = default)
     {
         try
@@ -60,7 +66,7 @@ public abstract class HttpEmailSenderBase : IEmailSender
 
             using var request = new HttpRequestMessage(HttpMethod.Post, UrlEnvio);
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
-            var payload = MontarPayload(remetente, destinatario.Trim(), assunto.Trim(), corpo);
+            var payload = MontarPayload(remetente, destinatario.Trim(), assunto.Trim(), corpo, copias);
             request.Content = new StringContent(
                 JsonSerializer.Serialize(payload),
                 Encoding.UTF8,

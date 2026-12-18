@@ -554,6 +554,11 @@ namespace SGIAA.Infrastructure.Persistence.Migrations
                         .HasColumnType("varchar(200)")
                         .HasColumnName("disciplina_nome");
 
+                    b.Property<string>("EmailsCopia")
+                        .HasMaxLength(1000)
+                        .HasColumnType("varchar(1000)")
+                        .HasColumnName("emails_copia");
+
                     b.Property<string>("EnderecoDestino")
                         .IsRequired()
                         .HasMaxLength(255)
