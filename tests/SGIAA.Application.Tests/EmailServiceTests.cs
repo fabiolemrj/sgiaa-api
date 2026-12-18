@@ -83,6 +83,7 @@ public class EmailServiceTests
         public int Chamadas { get; private set; }
         public string? UltimoDestinatario { get; private set; }
         public string? UltimoAssunto { get; private set; }
+        public string? UltimoCorpo { get; private set; }
 
         public Task<EmailSendResult> EnviarAsync(
             string destinatario,
@@ -93,6 +94,7 @@ public class EmailServiceTests
             Chamadas++;
             UltimoDestinatario = destinatario;
             UltimoAssunto = assunto;
+            UltimoCorpo = corpo;
             return Task.FromResult(Resultado);
         }
     }
@@ -100,6 +102,7 @@ public class EmailServiceTests
     private sealed class FakeUsuarioContextoService : IUsuarioContextoService
     {
         public int? UsuarioId { get; set; } = 42;
+        public string? UsuarioNome { get; set; } = "Coordenador";
     }
 
     private sealed class FakeAuditoriaService : IAuditoriaService
@@ -213,6 +216,8 @@ public class EmailServiceTests
         Assert.Contains("T1-2026", previa.Corpo);
         Assert.Contains("Sala 101", previa.Corpo);
         Assert.Contains("Levar material", previa.Corpo);
+        Assert.Contains("Seguem os dados atuais da programação:", previa.Corpo);
+        Assert.EndsWith($"Atenciosamente,{Environment.NewLine}Coordenador", previa.Corpo);
     }
 
     [Fact]
@@ -247,12 +252,26 @@ public class EmailServiceTests
         Assert.Equal(1, ctx.Sender.Chamadas);
         Assert.Equal("destino@escola.test", ctx.Sender.UltimoDestinatario);
         Assert.Equal("Assunto revisado", ctx.Sender.UltimoAssunto);
+        Assert.Contains("Corpo revisado", ctx.Sender.UltimoCorpo);
+        Assert.EndsWith($"Atenciosamente,{Environment.NewLine}Coordenador", ctx.Sender.UltimoCorpo);
         Assert.Equal(42, ctx.Envios.Envios[0].UsuarioResponsavelId);
         Assert.Equal(7, ctx.Envios.Envios[0].DisciplinaId);
         Assert.Equal("Algoritmos", ctx.Envios.Envios[0].DisciplinaNome);
         Assert.Single(ctx.Auditoria.Eventos);
         Assert.Equal("EnvioEmail", ctx.Auditoria.Eventos[0].Operacao);
         Assert.Equal("Sucesso", ctx.Auditoria.Eventos[0].Resultado);
+    }
+
+    [Fact]
+    public async Task Enviar_CorpoComAssinatura_NaoDuplicaAssinatura()
+    {
+        var ctx = CriarContexto();
+        var corpo = $"Olá.\n\nMensagem.\n\nAtenciosamente,\nCoordenador";
+
+        await ctx.Service.EnviarAsync(
+            new EnviarEmailRequest(5, 10, "destino@escola.test", "Assunto", corpo));
+
+        Assert.Equal(corpo, ctx.Sender.UltimoCorpo);
     }
 
     [Fact]

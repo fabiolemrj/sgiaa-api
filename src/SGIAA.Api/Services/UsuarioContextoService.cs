@@ -27,4 +27,20 @@ public class UsuarioContextoService : IUsuarioContextoService
             return int.TryParse(sub, out var id) ? id : null;
         }
     }
+
+    public string? UsuarioNome
+    {
+        get
+        {
+            var user = _httpContextAccessor.HttpContext?.User;
+            if (user is null)
+            {
+                return null;
+            }
+
+            var nome = user.FindFirstValue(ClaimTypes.Name)
+                ?? user.FindFirstValue("name");
+            return string.IsNullOrWhiteSpace(nome) ? null : nome.Trim();
+        }
+    }
 }

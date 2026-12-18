@@ -24,13 +24,11 @@ public class ResendEmailSender : HttpEmailSenderBase
         string remetente,
         string destinatario,
         string assunto,
-        string corpo,
-        string corpoHtml) => new
+        string corpo) => new
     {
         from = NomeRemetenteFormatado(),
         to = new[] { destinatario },
         subject = assunto,
-        text = corpo,
-        html = corpoHtml
+        text = corpo
     };
 }

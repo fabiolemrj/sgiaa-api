@@ -83,6 +83,8 @@ public class EmailService : IEmailService
         ValidarCorpo(corpo);
         ValidarObservacoes(observacoes);
 
+        corpo = GarantirAssinatura(corpo!);
+
         EmailSendResult resultado;
         try
         {
@@ -186,7 +188,7 @@ public class EmailService : IEmailService
         return Truncar(assunto, LimiteAssunto);
     }
 
-    private static string MontarCorpo(ContextoEmail contexto, string? observacoes)
+    private string MontarCorpo(ContextoEmail contexto, string? observacoes)
     {
         var programacao = contexto.Programacao;
         var disciplina = contexto.Disciplina;
@@ -197,37 +199,41 @@ public class EmailService : IEmailService
         var sb = new StringBuilder();
         sb.AppendLine($"Olá, {contexto.Instrutor.NomeCompleto}.");
         sb.AppendLine();
-        sb.AppendLine("Segue o resumo atualizado da programação de aulas.");
+        sb.AppendLine("Seguem os dados atuais da programação:");
         sb.AppendLine();
         sb.AppendLine($"Curso: {programacao.Curso.Nome}");
         sb.AppendLine($"Módulo: {disciplina.Modulo.Nome}");
         sb.AppendLine($"Disciplina: {disciplina.Nome}");
         sb.AppendLine($"Carga horária: {disciplina.CargaHoraria} h");
-        sb.AppendLine($"Período: {programacao.DataInicial.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)} a {programacao.DataFinal.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}");
-        sb.AppendLine($"Dias da semana: {FormatarDias(programacao.DiasSemana)}");
-        sb.AppendLine($"Horário: {programacao.HoraInicio.ToString("HH:mm", CultureInfo.InvariantCulture)} às {programacao.HoraFim.ToString("HH:mm", CultureInfo.InvariantCulture)}");
+        sb.AppendLine($"Data de início: {programacao.DataInicial.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}");
+        sb.AppendLine($"Data de término: {programacao.DataFinal.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}");
+        sb.AppendLine($"Dias da semana: {string.Join(", ", programacao.DiasSemana.OrderBy(d => d).Select(NomeDia))}");
+        sb.AppendLine($"Horários: {programacao.HoraInicio.ToString("HH:mm", CultureInfo.InvariantCulture)} às {programacao.HoraFim.ToString("HH:mm", CultureInfo.InvariantCulture)}");
         sb.AppendLine($"Turma: {programacao.Turma.Codigo}");
         sb.AppendLine($"Ambiente: {ambiente}");
-        if (!string.IsNullOrWhiteSpace(observacoes))
-        {
-            sb.AppendLine();
-            sb.AppendLine($"Observações: {observacoes}");
-        }
+        sb.AppendLine($"Observações: {(string.IsNullOrWhiteSpace(observacoes) ? "Nenhuma" : observacoes)}");
         sb.AppendLine();
         sb.AppendLine("Atenciosamente,");
-        sb.AppendLine("Sistema SGIAA");
+        sb.AppendLine(ObterNomeResponsavel());
         return sb.ToString().Trim();
     }
 
-    private static string FormatarDias(IEnumerable<DiaSemana> dias)
+    private string GarantirAssinatura(string corpo)
     {
-        var nomes = dias.OrderBy(d => d).Select(NomeDia).ToList();
-        return nomes.Count switch
+        var nome = ObterNomeResponsavel();
+        if (corpo.Contains("Atenciosamente,", StringComparison.OrdinalIgnoreCase) &&
+            corpo.Contains(nome, StringComparison.Ordinal))
         {
-            0 => "Não definidos",
-            1 => nomes[0],
-            _ => $"{string.Join(", ", nomes.Take(nomes.Count - 1))} e {nomes[^1]}"
-        };
+            return corpo;
+        }
+
+        return $"{corpo.TrimEnd()}{Environment.NewLine}{Environment.NewLine}Atenciosamente,{Environment.NewLine}{nome}";
+    }
+
+    private string ObterNomeResponsavel()
+    {
+        var nome = _usuarioContexto.UsuarioNome?.Trim();
+        return string.IsNullOrWhiteSpace(nome) ? "Sistema SGIAA" : nome;
     }
 
     private static string NomeDia(DiaSemana dia) => dia switch

@@ -3,7 +3,6 @@ using System.Net.Mail;
 using System.Text;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using SGIAA.Application.Comunicacao;
 using SGIAA.Application.Contracts.Comunicacao;
 using SGIAA.Application.Options;
 
@@ -42,10 +41,6 @@ public class SmtpEmailSender : IEmailSender
             mensagem.Body = corpo;
             mensagem.BodyEncoding = Encoding.UTF8;
             mensagem.SubjectEncoding = Encoding.UTF8;
-            mensagem.AlternateViews.Add(AlternateView.CreateAlternateViewFromString(
-                EmailHtmlFormatter.Formatar(corpo),
-                Encoding.UTF8,
-                "text/html"));
 
             using var cliente = new SmtpClient(_options.Host.Trim(), _options.Port)
             {

@@ -73,9 +73,7 @@ public class EmailHttpSendersTests
         Assert.Equal("destino@exemplo.com", payload.RootElement.GetProperty("to")[0].GetString());
         Assert.Equal("Assunto teste", payload.RootElement.GetProperty("subject").GetString());
         Assert.Equal("Corpo teste", payload.RootElement.GetProperty("text").GetString());
-        var html = payload.RootElement.GetProperty("html").GetString();
-        Assert.Contains("<!DOCTYPE html>", html);
-        Assert.Contains("Corpo teste", html);
+        Assert.False(payload.RootElement.TryGetProperty("html", out _));
     }
 
     [Fact]
@@ -137,11 +135,9 @@ public class EmailHttpSendersTests
             "destino@exemplo.com",
             payload.RootElement.GetProperty("personalizations")[0].GetProperty("to")[0].GetProperty("email").GetString());
         var conteudo = payload.RootElement.GetProperty("content");
-        Assert.Equal(2, conteudo.GetArrayLength());
+        Assert.Equal(1, conteudo.GetArrayLength());
         Assert.Equal("text/plain", conteudo[0].GetProperty("type").GetString());
         Assert.Equal("Corpo teste", conteudo[0].GetProperty("value").GetString());
-        Assert.Equal("text/html", conteudo[1].GetProperty("type").GetString());
-        Assert.Contains("Corpo teste", conteudo[1].GetProperty("value").GetString());
     }
 
     [Fact]

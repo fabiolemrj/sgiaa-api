@@ -4,4 +4,5 @@ namespace SGIAA.Application.Contracts.Identity;
 public interface IUsuarioContextoService
 {
     int? UsuarioId { get; }
+    string? UsuarioNome { get; }
 }
