@@ -19,7 +19,9 @@ public static class DependencyInjection
         var connectionString = configuration.GetConnectionString("SgiaaDb")
             ?? throw new InvalidOperationException("Connection string 'SgiaaDb' não configurada.");
 
-        services.AddDbContext<SgiaaDbContext>(options => options.UseMySQL(connectionString));
+        services.AddDbContext<SgiaaDbContext>(options => options
+            .UseMySQL(connectionString)
+            .AddInterceptors(new MySqlMigrationLockInterceptor()));
 
         services.AddScoped<IUsuarioRepository, UsuarioRepository>();
         services.AddScoped<IPasswordHasher, PasswordHasher>();
