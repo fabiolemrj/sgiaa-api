@@ -64,6 +64,16 @@ services:
         value: "true"
       - key: SMTP__TimeoutSeconds
         value: "30"
+      - key: EmailApi__Provider
+        value: Resend
+      - key: EmailApi__ApiKey
+        sync: false
+      - key: EmailApi__From
+        value: sgiaa@agilium.com.br
+      - key: EmailApi__FromName
+        value: SGIAA
+      - key: EmailApi__TimeoutSeconds
+        value: "30"
       - key: Seed__AdminEmail
         sync: false
       - key: Seed__AdminPassword

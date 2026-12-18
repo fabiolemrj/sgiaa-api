@@ -72,6 +72,16 @@ docker build -f Dockerfile -t sgiaa-api:local .
 
 O container escuta na porta definida por `PORT` (padrão `8080`) via `deploy/docker/backend-entrypoint.sh`.
 
+## Envio de e-mail
+
+O envio manual de e-mails usa a interface `IEmailSender`, selecionada por `EmailApi__Provider`:
+
+- `Smtp` (padrão): usa `SMTP__Host`, `SMTP__Port`, `SMTP__User`, `SMTP__Password`, `SMTP__From`, `SMTP__EnableSsl`, `SMTP__TimeoutSeconds`. Portas 465/587 são bloqueadas em serviços Free do Render.
+- `Resend`: usa a API HTTP da Resend (`EmailApi__ApiKey`, `EmailApi__From`, `EmailApi__FromName`).
+- `SendGrid`: usa a API HTTP do SendGrid (`EmailApi__ApiKey`, `EmailApi__From`, `EmailApi__FromName`).
+
+Na Resend e no SendGrid o remetente (`EmailApi__From`) precisa estar verificado na conta do provedor.
+
 ## Deploy no Render
 
 O `render.yaml` define os serviços `sgiaa-mysql` (Private Service) e `sgiaa-api` (Web Service) com `dockerfilePath: ./Dockerfile`.

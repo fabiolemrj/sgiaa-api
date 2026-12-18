@@ -5,6 +5,7 @@ using SGIAA.Application.Contracts.Audit;
 using SGIAA.Application.Contracts.Identity;
 using SGIAA.Application.Contracts.Comunicacao;
 using SGIAA.Application.Contracts.Persistence;
+using SGIAA.Application.Options;
 using SGIAA.Infrastructure.Audit;
 using SGIAA.Infrastructure.Comunicacao;
 using SGIAA.Infrastructure.Identity;
@@ -37,8 +38,34 @@ public static class DependencyInjection
         services.AddScoped<ICalendarioQueryRepository, CalendarioQueryRepository>();
         services.AddScoped<IReorganizacaoRepository, ReorganizacaoRepository>();
         services.AddScoped<IEmailQueryRepository, EmailQueryRepository>();
-        services.AddScoped<IEmailSender, SmtpEmailSender>();
+        services.Configure<EmailApiOptions>(configuration.GetSection(EmailApiOptions.SectionName));
+        RegistrarEmailSender(services, configuration);
 
         return services;
+    }
+
+    private static void RegistrarEmailSender(IServiceCollection services, IConfiguration configuration)
+    {
+        var provedor = configuration[$"{EmailApiOptions.SectionName}:Provider"]?.Trim();
+        var timeoutSegundos = int.TryParse(
+            configuration[$"{EmailApiOptions.SectionName}:TimeoutSeconds"],
+            out var timeoutConfigurado) && timeoutConfigurado > 0
+                ? timeoutConfigurado
+                : 30;
+
+        void ConfigurarHttp(HttpClient client) => client.Timeout = TimeSpan.FromSeconds(timeoutSegundos);
+
+        if (string.Equals(provedor, "Resend", StringComparison.OrdinalIgnoreCase))
+        {
+            services.AddHttpClient<IEmailSender, ResendEmailSender>(ConfigurarHttp);
+        }
+        else if (string.Equals(provedor, "SendGrid", StringComparison.OrdinalIgnoreCase))
+        {
+            services.AddHttpClient<IEmailSender, SendGridEmailSender>(ConfigurarHttp);
+        }
+        else
+        {
+            services.AddScoped<IEmailSender, SmtpEmailSender>();
+        }
     }
 }
