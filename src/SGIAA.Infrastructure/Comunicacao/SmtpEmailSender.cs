@@ -58,11 +58,36 @@ public class SmtpEmailSender : IEmailSender
         }
         catch (Exception ex) when (!ct.IsCancellationRequested)
         {
-            _logger.LogError(ex, "Falha ao enviar e-mail para {Destinatario}.", destinatario);
-            var detalhe = ex.Message.Length <= LimiteDetalheFalha
-                ? ex.Message
-                : ex.Message[..LimiteDetalheFalha];
-            return new EmailSendResult(false, detalhe);
+            _logger.LogError(
+                ex,
+                "Falha ao enviar e-mail para {Destinatario} via {Host}:{Port}.",
+                destinatario,
+                _options.Host,
+                _options.Port);
+            return new EmailSendResult(false, ObterDetalheFalha(ex));
         }
+    }
+
+    private string ObterDetalheFalha(Exception ex)
+    {
+        var partes = new List<string> { $"SMTP {_options.Host}:{_options.Port}" };
+        for (var atual = ex; atual is not null; atual = atual.InnerException)
+        {
+            var mensagem = atual.Message?.Trim();
+            if (!string.IsNullOrWhiteSpace(mensagem) && !partes.Contains(mensagem))
+            {
+                partes.Add(mensagem);
+            }
+        }
+
+        if (ex is SmtpException smtp)
+        {
+            partes.Add($"StatusCode={smtp.StatusCode}");
+        }
+
+        var detalhe = string.Join(" | ", partes);
+        return detalhe.Length <= LimiteDetalheFalha
+            ? detalhe
+            : detalhe[..LimiteDetalheFalha];
     }
 }

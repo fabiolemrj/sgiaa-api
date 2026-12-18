@@ -50,6 +50,20 @@ services:
         value: https://sgiaa-web.onrender.com
       - key: Cors__Origins__1
         value: http://localhost:4200
+      - key: SMTP__Host
+        value: smtpi.kinghost.net
+      - key: SMTP__Port
+        value: "587"
+      - key: SMTP__User
+        value: sgiaa@agilium.com.br
+      - key: SMTP__Password
+        sync: false
+      - key: SMTP__From
+        value: sgiaa@agilium.com.br
+      - key: SMTP__EnableSsl
+        value: "true"
+      - key: SMTP__TimeoutSeconds
+        value: "30"
       - key: Seed__AdminEmail
         sync: false
       - key: Seed__AdminPassword
