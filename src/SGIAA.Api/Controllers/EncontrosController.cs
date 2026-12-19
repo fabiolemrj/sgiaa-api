@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SGIAA.Api.Authorization;
 using SGIAA.Application.Agenda;
 using SGIAA.Application.Agenda.Dtos;
+using SGIAA.Domain.Authorization;
 
 namespace SGIAA.Api.Controllers;
 
@@ -22,6 +24,7 @@ public class EncontrosController : ControllerBase
     public async Task<IActionResult> ObterPorId(int id, CancellationToken ct)
         => (await _encontros.ObterPorIdAsync(id, ct)) is { } encontro ? Ok(encontro) : NotFound();
 
+    [PermissionAuthorize(Permissoes.RegistrosGerenciar)]
     [HttpPost]
     public async Task<IActionResult> Criar([FromBody] CriarEncontroRequest request, CancellationToken ct)
     {
@@ -29,6 +32,7 @@ public class EncontrosController : ControllerBase
         return CreatedAtAction(nameof(ObterPorId), new { id = encontro.Id }, encontro);
     }
 
+    [PermissionAuthorize(Permissoes.RegistrosGerenciar)]
     [HttpPut("{id:int}")]
     public async Task<IActionResult> Remanejar(int id, [FromBody] AtualizarEncontroRequest request, CancellationToken ct)
     {
@@ -36,6 +40,7 @@ public class EncontrosController : ControllerBase
         return NoContent();
     }
 
+    [PermissionAuthorize(Permissoes.RegistrosGerenciar)]
     [HttpPost("{id:int}/situacao")]
     public async Task<IActionResult> AlterarSituacao(int id, [FromBody] AlterarSituacaoRequest request, CancellationToken ct)
     {

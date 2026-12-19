@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SGIAA.Api.Authorization;
 using SGIAA.Application.Instrutores;
 using SGIAA.Application.Instrutores.Dtos;
+using SGIAA.Domain.Authorization;
 
 namespace SGIAA.Api.Controllers;
 
@@ -25,6 +27,7 @@ public class InstrutoresController : ControllerBase
         return instrutor is null ? NotFound() : Ok(instrutor);
     }
 
+    [PermissionAuthorize(Permissoes.RegistrosGerenciar)]
     [HttpPost]
     public async Task<IActionResult> Criar([FromBody] CriarInstrutorRequest request, CancellationToken ct)
     {
@@ -32,6 +35,7 @@ public class InstrutoresController : ControllerBase
         return CreatedAtAction(nameof(ObterPorId), new { id = instrutor.Id }, instrutor);
     }
 
+    [PermissionAuthorize(Permissoes.RegistrosGerenciar)]
     [HttpPut("{id:int}")]
     public async Task<IActionResult> Atualizar(int id, [FromBody] AtualizarInstrutorRequest request, CancellationToken ct)
     {
@@ -39,6 +43,7 @@ public class InstrutoresController : ControllerBase
         return NoContent();
     }
 
+    [PermissionAuthorize(Permissoes.RegistrosGerenciar)]
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Inativar(int id, CancellationToken ct)
     {
@@ -46,6 +51,7 @@ public class InstrutoresController : ControllerBase
         return NoContent();
     }
 
+    [PermissionAuthorize(Permissoes.RegistrosGerenciar)]
     [HttpPost("{id:int}/ativar")]
     public async Task<IActionResult> Ativar(int id, CancellationToken ct)
     {

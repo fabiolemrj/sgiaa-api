@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SGIAA.Api.Authorization;
 using SGIAA.Application.Ambientes;
 using SGIAA.Application.Ambientes.Dtos;
+using SGIAA.Domain.Authorization;
 
 namespace SGIAA.Api.Controllers;
 
@@ -21,6 +23,7 @@ public class AmbientesController : ControllerBase
     public async Task<IActionResult> ObterPorId(int id, CancellationToken ct)
         => (await _ambientes.ObterPorIdAsync(id, ct)) is { } ambiente ? Ok(ambiente) : NotFound();
 
+    [PermissionAuthorize(Permissoes.RegistrosGerenciar)]
     [HttpPost]
     public async Task<IActionResult> Criar([FromBody] CriarAmbienteRequest request, CancellationToken ct)
     {
@@ -28,6 +31,7 @@ public class AmbientesController : ControllerBase
         return CreatedAtAction(nameof(ObterPorId), new { id = ambiente.Id }, ambiente);
     }
 
+    [PermissionAuthorize(Permissoes.RegistrosGerenciar)]
     [HttpPut("{id:int}")]
     public async Task<IActionResult> Atualizar(int id, [FromBody] AtualizarAmbienteRequest request, CancellationToken ct)
     {
@@ -35,6 +39,7 @@ public class AmbientesController : ControllerBase
         return NoContent();
     }
 
+    [PermissionAuthorize(Permissoes.RegistrosGerenciar)]
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Inativar(int id, CancellationToken ct)
     {

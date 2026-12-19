@@ -12,4 +12,6 @@ public static class Permissoes
     public const string EmailEnviar = "EMAIL_ENVIAR";
 
     public const string AuditoriaConsultar = "AUDITORIA_CONSULTAR";
+
+    public const string RegistrosGerenciar = "REGISTROS_GERENCIAR";
 }

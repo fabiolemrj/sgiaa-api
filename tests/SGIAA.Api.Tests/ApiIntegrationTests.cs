@@ -40,6 +40,35 @@ public class ApiIntegrationTests : IClassFixture<SgiaaApiFactory>
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
     }
 
+    private async Task<string> CriarTokenComPerfilAsync(HttpClient client, string perfilNome)
+    {
+        var adminToken = await LoginAsync(client, SgiaaApiFactory.AdminEmail, SgiaaApiFactory.AdminPassword);
+        Autenticar(client, adminToken);
+
+        var perfisResponse = await client.GetAsync("/api/v1/perfis");
+        Assert.Equal(HttpStatusCode.OK, perfisResponse.StatusCode);
+        var perfis = await perfisResponse.Content.ReadFromJsonAsync<List<PerfilResponse>>();
+        Assert.NotNull(perfis);
+        var perfil = Assert.Single(perfis!, p => p.Nome == perfilNome);
+
+        var email = $"perfil-{Guid.NewGuid():N}@sgiaa.test";
+        const string senha = "Senha@123";
+        var criar = await client.PostAsJsonAsync(
+            "/api/v1/usuarios",
+            new CriarUsuarioRequest($"Usuário {perfilNome}", email, senha));
+        Assert.Equal(HttpStatusCode.Created, criar.StatusCode);
+        var usuario = await criar.Content.ReadFromJsonAsync<UsuarioResponse>();
+        Assert.NotNull(usuario);
+
+        var vincular = await client.PostAsJsonAsync(
+            $"/api/v1/usuarios/{usuario!.Id}/perfis",
+            new VincularPerfilRequest(perfil.Id));
+        Assert.Equal(HttpStatusCode.NoContent, vincular.StatusCode);
+
+        client.DefaultRequestHeaders.Authorization = null;
+        return await LoginAsync(client, email, senha);
+    }
+
     [Fact]
     public async Task Health_DeveRetornarHealthy()
     {
@@ -264,5 +293,101 @@ public class ApiIntegrationTests : IClassFixture<SgiaaApiFactory>
         Assert.Contains(documento.RootElement.EnumerateArray(), c =>
             c.GetProperty("id").GetInt32() == criado.Id
             && c.GetProperty("nome").GetString() == nome);
+    }
+
+    [Fact]
+    public async Task PerfisIniciais_ConsultaSemPermissoesECoordenacaoComRegistrosGerenciar()
+    {
+        using var client = await CriarClienteAsync();
+        var token = await LoginAsync(client, SgiaaApiFactory.AdminEmail, SgiaaApiFactory.AdminPassword);
+        Autenticar(client, token);
+
+        var perfis = await client.GetFromJsonAsync<List<PerfilResponse>>("/api/v1/perfis");
+        Assert.NotNull(perfis);
+        var consulta = Assert.Single(perfis!, p => p.Nome == "Consulta");
+        var coordenacao = Assert.Single(perfis!, p => p.Nome == "Coordenação");
+
+        var permissoesConsulta = await client.GetFromJsonAsync<List<PermissaoResponse>>(
+            $"/api/v1/perfis/{consulta.Id}/permissoes");
+        var permissoesCoordenacao = await client.GetFromJsonAsync<List<PermissaoResponse>>(
+            $"/api/v1/perfis/{coordenacao.Id}/permissoes");
+
+        Assert.NotNull(permissoesConsulta);
+        Assert.Empty(permissoesConsulta!);
+        Assert.NotNull(permissoesCoordenacao);
+        Assert.Contains(permissoesCoordenacao!, p => p.Nome == "REGISTROS_GERENCIAR");
+        Assert.DoesNotContain(permissoesCoordenacao!, p => p.Nome == "USUARIOS_ADMINISTRAR");
+    }
+
+    [Fact]
+    public async Task PerfilConsulta_NaoPodeAdicionarEditarOuRemoverRegistros()
+    {
+        using var client = await CriarClienteAsync();
+        var token = await CriarTokenComPerfilAsync(client, "Consulta");
+        Autenticar(client, token);
+
+        var listar = await client.GetAsync("/api/v1/cursos");
+        Assert.Equal(HttpStatusCode.OK, listar.StatusCode);
+
+        var escritas = new (HttpMethod Metodo, string Rota)[]
+        {
+            (HttpMethod.Post, "/api/v1/instrutores"),
+            (HttpMethod.Put, "/api/v1/instrutores/1"),
+            (HttpMethod.Delete, "/api/v1/instrutores/1"),
+            (HttpMethod.Post, "/api/v1/instrutores/1/ativar"),
+            (HttpMethod.Post, "/api/v1/instrutores/1/qualificacoes"),
+            (HttpMethod.Post, "/api/v1/instrutores/1/disponibilidades"),
+            (HttpMethod.Post, "/api/v1/instrutores/1/aptidoes"),
+            (HttpMethod.Post, "/api/v1/cursos"),
+            (HttpMethod.Put, "/api/v1/cursos/1"),
+            (HttpMethod.Delete, "/api/v1/cursos/1"),
+            (HttpMethod.Post, "/api/v1/modulos"),
+            (HttpMethod.Post, "/api/v1/disciplinas"),
+            (HttpMethod.Post, "/api/v1/ambientes"),
+            (HttpMethod.Post, "/api/v1/ambientes/1/recursos"),
+            (HttpMethod.Post, "/api/v1/recursos"),
+            (HttpMethod.Post, "/api/v1/turmas"),
+            (HttpMethod.Put, "/api/v1/turmas/1"),
+            (HttpMethod.Delete, "/api/v1/turmas/1"),
+            (HttpMethod.Post, "/api/v1/periodos-letivos"),
+            (HttpMethod.Post, "/api/v1/feriados-recessos"),
+            (HttpMethod.Post, "/api/v1/programacoes"),
+            (HttpMethod.Put, "/api/v1/programacoes/1"),
+            (HttpMethod.Delete, "/api/v1/programacoes/1"),
+            (HttpMethod.Post, "/api/v1/programacoes/1/gerar-previa"),
+            (HttpMethod.Post, "/api/v1/programacoes/1/confirmar-geracao"),
+            (HttpMethod.Post, "/api/v1/programacoes/1/recalcular-previa"),
+            (HttpMethod.Post, "/api/v1/encontros"),
+            (HttpMethod.Put, "/api/v1/encontros/1"),
+            (HttpMethod.Post, "/api/v1/encontros/1/situacao")
+        };
+
+        foreach (var (metodo, rota) in escritas)
+        {
+            using var request = new HttpRequestMessage(metodo, rota);
+            if (metodo != HttpMethod.Delete)
+            {
+                request.Content = Json("{}");
+            }
+
+            var response = await client.SendAsync(request);
+            Assert.True(
+                response.StatusCode == HttpStatusCode.Forbidden,
+                $"{metodo} {rota} retornou {(int)response.StatusCode}");
+        }
+    }
+
+    [Fact]
+    public async Task PerfilCoordenacao_PodeAdicionarRegistros()
+    {
+        using var client = await CriarClienteAsync();
+        var token = await CriarTokenComPerfilAsync(client, "Coordenação");
+        Autenticar(client, token);
+
+        var response = await client.PostAsJsonAsync(
+            "/api/v1/cursos",
+            new CriarCursoRequest($"Curso coordenação {Guid.NewGuid():N}", 40, null));
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
     }
 }

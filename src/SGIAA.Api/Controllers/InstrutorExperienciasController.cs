@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SGIAA.Api.Authorization;
 using SGIAA.Application.Instrutores;
 using SGIAA.Application.Instrutores.Dtos;
+using SGIAA.Domain.Authorization;
 
 namespace SGIAA.Api.Controllers;
 
@@ -22,6 +24,7 @@ public class InstrutorExperienciasController : ControllerBase
     public async Task<IActionResult> ObterPorId(int instrutorId, int id, CancellationToken ct)
         => (await _experiencias.ObterPorIdAsync(instrutorId, id, ct)) is { } experiencia ? Ok(experiencia) : NotFound();
 
+    [PermissionAuthorize(Permissoes.RegistrosGerenciar)]
     [HttpPost]
     public async Task<IActionResult> Criar(int instrutorId, [FromBody] CriarInstrutorExperienciaRequest request, CancellationToken ct)
     {
@@ -29,6 +32,7 @@ public class InstrutorExperienciasController : ControllerBase
         return CreatedAtAction(nameof(ObterPorId), new { instrutorId, id = experiencia.Id }, experiencia);
     }
 
+    [PermissionAuthorize(Permissoes.RegistrosGerenciar)]
     [HttpPut("{id:int}")]
     public async Task<IActionResult> Atualizar(int instrutorId, int id, [FromBody] AtualizarInstrutorExperienciaRequest request, CancellationToken ct)
     {
@@ -36,6 +40,7 @@ public class InstrutorExperienciasController : ControllerBase
         return NoContent();
     }
 
+    [PermissionAuthorize(Permissoes.RegistrosGerenciar)]
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Remover(int instrutorId, int id, CancellationToken ct)
     {

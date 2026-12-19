@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SGIAA.Api.Authorization;
 using SGIAA.Application.Ambientes;
 using SGIAA.Application.Ambientes.Dtos;
+using SGIAA.Domain.Authorization;
 
 namespace SGIAA.Api.Controllers;
 
@@ -18,6 +20,7 @@ public class AmbienteRecursosController : ControllerBase
     public async Task<IActionResult> Listar(int ambienteId, CancellationToken ct)
         => Ok(await _vinculos.ListarAsync(ambienteId, ct));
 
+    [PermissionAuthorize(Permissoes.RegistrosGerenciar)]
     [HttpPost]
     public async Task<IActionResult> Vincular(int ambienteId, [FromBody] VincularRecursoRequest request, CancellationToken ct)
     {
@@ -25,6 +28,7 @@ public class AmbienteRecursosController : ControllerBase
         return NoContent();
     }
 
+    [PermissionAuthorize(Permissoes.RegistrosGerenciar)]
     [HttpDelete("{recursoId:int}")]
     public async Task<IActionResult> Desvincular(int ambienteId, int recursoId, CancellationToken ct)
     {

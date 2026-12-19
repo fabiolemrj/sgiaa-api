@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SGIAA.Api.Authorization;
 using SGIAA.Application.FeriadosRecessos;
 using SGIAA.Application.FeriadosRecessos.Dtos;
+using SGIAA.Domain.Authorization;
 
 namespace SGIAA.Api.Controllers;
 
@@ -21,6 +23,7 @@ public class FeriadosRecessosController : ControllerBase
     public async Task<IActionResult> ObterPorId(int id, CancellationToken ct)
         => (await _feriados.ObterPorIdAsync(id, ct)) is { } feriado ? Ok(feriado) : NotFound();
 
+    [PermissionAuthorize(Permissoes.RegistrosGerenciar)]
     [HttpPost]
     public async Task<IActionResult> Criar([FromBody] CriarFeriadoRecessoRequest request, CancellationToken ct)
     {
@@ -28,6 +31,7 @@ public class FeriadosRecessosController : ControllerBase
         return CreatedAtAction(nameof(ObterPorId), new { id = feriado.Id }, feriado);
     }
 
+    [PermissionAuthorize(Permissoes.RegistrosGerenciar)]
     [HttpPut("{id:int}")]
     public async Task<IActionResult> Atualizar(int id, [FromBody] AtualizarFeriadoRecessoRequest request, CancellationToken ct)
     {
@@ -35,6 +39,7 @@ public class FeriadosRecessosController : ControllerBase
         return NoContent();
     }
 
+    [PermissionAuthorize(Permissoes.RegistrosGerenciar)]
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Remover(int id, CancellationToken ct)
     {

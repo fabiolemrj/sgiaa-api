@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SGIAA.Api.Authorization;
 using SGIAA.Application.Modulos;
 using SGIAA.Application.Modulos.Dtos;
+using SGIAA.Domain.Authorization;
 
 namespace SGIAA.Api.Controllers;
 
@@ -21,6 +23,7 @@ public class ModulosController : ControllerBase
     public async Task<IActionResult> ObterPorId(int id, CancellationToken ct)
         => (await _modulos.ObterPorIdAsync(id, ct)) is { } modulo ? Ok(modulo) : NotFound();
 
+    [PermissionAuthorize(Permissoes.RegistrosGerenciar)]
     [HttpPost]
     public async Task<IActionResult> Criar([FromBody] CriarModuloRequest request, CancellationToken ct)
     {
@@ -28,6 +31,7 @@ public class ModulosController : ControllerBase
         return CreatedAtAction(nameof(ObterPorId), new { id = modulo.Id }, modulo);
     }
 
+    [PermissionAuthorize(Permissoes.RegistrosGerenciar)]
     [HttpPut("{id:int}")]
     public async Task<IActionResult> Atualizar(int id, [FromBody] AtualizarModuloRequest request, CancellationToken ct)
     {
@@ -35,6 +39,7 @@ public class ModulosController : ControllerBase
         return NoContent();
     }
 
+    [PermissionAuthorize(Permissoes.RegistrosGerenciar)]
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Inativar(int id, CancellationToken ct)
     {

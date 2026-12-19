@@ -62,6 +62,12 @@ docker compose up --build -d
 
 Em `Development`, a API aplica migrations e executa o seed inicial. Para produção, usar `ASPNETCORE_ENVIRONMENT=Production` e aplicar migrations de forma controlada (`dotnet SGIAA.Api.dll migrate [--seed]`).
 
+## Autorização (RBAC)
+
+As operações de escrita em cadastros, programações e encontros exigem a permissão `REGISTROS_GERENCIAR`, concedida por padrão aos perfis **Administrador** e **Coordenação**. Operações específicas usam `USUARIOS_ADMINISTRAR`, `INSTRUTOR_APTIDAO_ALTERAR`, `EMAIL_ENVIAR`, `CALENDARIO_REORGANIZAR_PERIODOS` e `AUDITORIA_CONSULTAR`.
+
+O perfil **Consulta** não recebe permissões de escrita por padrão e não pode adicionar, editar ou apagar registros; chamadas às rotas de escrita retornam `403 Forbidden`. A migration `RegistrosGerenciarPermissao` cria a permissão e a vincula aos perfis iniciais em bancos existentes.
+
 ## Docker
 
 O `Dockerfile` está na raiz da solution e é o único Dockerfile do backend:

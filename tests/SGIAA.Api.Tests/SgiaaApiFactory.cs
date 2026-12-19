@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
@@ -22,7 +21,9 @@ public sealed class SgiaaApiFactory : WebApplicationFactory<Program>
 
     private const string SigningKey = "chave-de-assinatura-para-testes-de-integracao-com-tamanho-suficiente-123456";
 
-    private readonly SqliteConnection _connection = new("DataSource=:memory:");
+    private readonly string _dbPath = Path.Combine(
+        Path.GetTempPath(),
+        $"sgiaa-api-tests-{Guid.NewGuid():N}.db");
     private readonly SemaphoreSlim _initLock = new(1, 1);
     private bool _initialized;
 
@@ -41,7 +42,7 @@ public sealed class SgiaaApiFactory : WebApplicationFactory<Program>
         {
             services.RemoveAll<DbContextOptions<SgiaaDbContext>>();
             services.RemoveAll<IDbContextOptionsConfiguration<SgiaaDbContext>>();
-            services.AddDbContext<SgiaaDbContext>(options => options.UseSqlite(_connection));
+            services.AddDbContext<SgiaaDbContext>(options => options.UseSqlite($"DataSource={_dbPath}"));
         });
     }
 
@@ -58,11 +59,6 @@ public sealed class SgiaaApiFactory : WebApplicationFactory<Program>
             if (_initialized)
             {
                 return;
-            }
-
-            if (_connection.State != System.Data.ConnectionState.Open)
-            {
-                await _connection.OpenAsync();
             }
 
             using var scope = Services.CreateScope();
@@ -96,8 +92,18 @@ public sealed class SgiaaApiFactory : WebApplicationFactory<Program>
 
         if (disposing)
         {
-            _connection.Dispose();
             _initLock.Dispose();
+            foreach (var sufixo in new[] { string.Empty, "-wal", "-shm" })
+            {
+                try
+                {
+                    File.Delete($"{_dbPath}{sufixo}");
+                }
+                catch (IOException)
+                {
+                    // Arquivo temporário de teste; remoção é apenas limpeza.
+                }
+            }
         }
     }
 }

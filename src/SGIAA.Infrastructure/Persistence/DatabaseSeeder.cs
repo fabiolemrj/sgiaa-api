@@ -45,7 +45,8 @@ public static class DatabaseSeeder
             Permissoes.UsuariosAdministrar,
             Permissoes.InstrutorAptidaoAlterar,
             Permissoes.EmailEnviar,
-            Permissoes.AuditoriaConsultar
+            Permissoes.AuditoriaConsultar,
+            Permissoes.RegistrosGerenciar
         };
 
         var permissoes = new List<Permissao>();
@@ -54,7 +55,10 @@ public static class DatabaseSeeder
             var permissao = await db.Permissoes.FirstOrDefaultAsync(p => p.Nome == nome, ct);
             if (permissao is null)
             {
-                permissao = new Permissao(nome);
+                var descricao = nome == Permissoes.RegistrosGerenciar
+                    ? "Gerenciar registros do sistema (adicionar, editar e remover)."
+                    : null;
+                permissao = new Permissao(nome, descricao);
                 db.Permissoes.Add(permissao);
                 await db.SaveChangesAsync(ct);
             }

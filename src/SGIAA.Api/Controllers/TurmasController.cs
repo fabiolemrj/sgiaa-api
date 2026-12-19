@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SGIAA.Api.Authorization;
 using SGIAA.Application.Turmas;
 using SGIAA.Application.Turmas.Dtos;
+using SGIAA.Domain.Authorization;
 
 namespace SGIAA.Api.Controllers;
 
@@ -21,6 +23,7 @@ public class TurmasController : ControllerBase
     public async Task<IActionResult> ObterPorId(int id, CancellationToken ct)
         => (await _turmas.ObterPorIdAsync(id, ct)) is { } turma ? Ok(turma) : NotFound();
 
+    [PermissionAuthorize(Permissoes.RegistrosGerenciar)]
     [HttpPost]
     public async Task<IActionResult> Criar([FromBody] CriarTurmaRequest request, CancellationToken ct)
     {
@@ -28,6 +31,7 @@ public class TurmasController : ControllerBase
         return CreatedAtAction(nameof(ObterPorId), new { id = turma.Id }, turma);
     }
 
+    [PermissionAuthorize(Permissoes.RegistrosGerenciar)]
     [HttpPut("{id:int}")]
     public async Task<IActionResult> Atualizar(int id, [FromBody] AtualizarTurmaRequest request, CancellationToken ct)
     {
@@ -35,6 +39,7 @@ public class TurmasController : ControllerBase
         return NoContent();
     }
 
+    [PermissionAuthorize(Permissoes.RegistrosGerenciar)]
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Cancelar(int id, CancellationToken ct)
     {

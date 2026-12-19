@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SGIAA.Api.Authorization;
 using SGIAA.Application.Cursos;
 using SGIAA.Application.Cursos.Dtos;
+using SGIAA.Domain.Authorization;
 
 namespace SGIAA.Api.Controllers;
 
@@ -25,6 +27,7 @@ public class CursosController : ControllerBase
         return curso is null ? NotFound() : Ok(curso);
     }
 
+    [PermissionAuthorize(Permissoes.RegistrosGerenciar)]
     [HttpPost]
     public async Task<IActionResult> Criar([FromBody] CriarCursoRequest request, CancellationToken ct)
     {
@@ -32,6 +35,7 @@ public class CursosController : ControllerBase
         return CreatedAtAction(nameof(ObterPorId), new { id = curso.Id }, curso);
     }
 
+    [PermissionAuthorize(Permissoes.RegistrosGerenciar)]
     [HttpPut("{id:int}")]
     public async Task<IActionResult> Atualizar(int id, [FromBody] AtualizarCursoRequest request, CancellationToken ct)
     {
@@ -39,6 +43,7 @@ public class CursosController : ControllerBase
         return NoContent();
     }
 
+    [PermissionAuthorize(Permissoes.RegistrosGerenciar)]
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Inativar(int id, CancellationToken ct)
     {

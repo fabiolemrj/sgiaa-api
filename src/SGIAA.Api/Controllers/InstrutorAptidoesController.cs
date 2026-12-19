@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SGIAA.Api.Authorization;
 using SGIAA.Application.Instrutores;
 using SGIAA.Application.Instrutores.Dtos;
+using SGIAA.Domain.Authorization;
 
 namespace SGIAA.Api.Controllers;
 
@@ -22,6 +24,7 @@ public class InstrutorAptidoesController : ControllerBase
     public async Task<IActionResult> ObterPorId(int instrutorId, int id, CancellationToken ct)
         => (await _aptidoes.ObterPorIdAsync(instrutorId, id, ct)) is { } aptidao ? Ok(aptidao) : NotFound();
 
+    [PermissionAuthorize(Permissoes.InstrutorAptidaoAlterar)]
     [HttpPost]
     public async Task<IActionResult> Criar(int instrutorId, [FromBody] CriarInstrutorDisciplinaAptidaoRequest request, CancellationToken ct)
     {
@@ -29,6 +32,7 @@ public class InstrutorAptidoesController : ControllerBase
         return CreatedAtAction(nameof(ObterPorId), new { instrutorId, id = aptidao.Id }, aptidao);
     }
 
+    [PermissionAuthorize(Permissoes.InstrutorAptidaoAlterar)]
     [HttpPut("{id:int}/avaliar")]
     public async Task<IActionResult> Avaliar(int instrutorId, int id, [FromBody] AvaliarInstrutorDisciplinaAptidaoRequest request, CancellationToken ct)
     {
@@ -36,6 +40,7 @@ public class InstrutorAptidoesController : ControllerBase
         return NoContent();
     }
 
+    [PermissionAuthorize(Permissoes.InstrutorAptidaoAlterar)]
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Remover(int instrutorId, int id, CancellationToken ct)
     {

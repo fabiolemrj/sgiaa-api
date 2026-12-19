@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SGIAA.Api.Authorization;
 using SGIAA.Application.Disciplinas;
 using SGIAA.Application.Disciplinas.Dtos;
+using SGIAA.Domain.Authorization;
 
 namespace SGIAA.Api.Controllers;
 
@@ -21,6 +23,7 @@ public class DisciplinasController : ControllerBase
     public async Task<IActionResult> ObterPorId(int id, CancellationToken ct)
         => (await _disciplinas.ObterPorIdAsync(id, ct)) is { } disciplina ? Ok(disciplina) : NotFound();
 
+    [PermissionAuthorize(Permissoes.RegistrosGerenciar)]
     [HttpPost]
     public async Task<IActionResult> Criar([FromBody] CriarDisciplinaRequest request, CancellationToken ct)
     {
@@ -28,6 +31,7 @@ public class DisciplinasController : ControllerBase
         return CreatedAtAction(nameof(ObterPorId), new { id = disciplina.Id }, disciplina);
     }
 
+    [PermissionAuthorize(Permissoes.RegistrosGerenciar)]
     [HttpPut("{id:int}")]
     public async Task<IActionResult> Atualizar(int id, [FromBody] AtualizarDisciplinaRequest request, CancellationToken ct)
     {
@@ -35,6 +39,7 @@ public class DisciplinasController : ControllerBase
         return NoContent();
     }
 
+    [PermissionAuthorize(Permissoes.RegistrosGerenciar)]
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Inativar(int id, CancellationToken ct)
     {
