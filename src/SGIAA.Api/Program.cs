@@ -52,6 +52,7 @@ builder.Services.AddScoped<IAmbienteService, AmbienteService>();
 builder.Services.AddScoped<IRecursoService, RecursoService>();
 builder.Services.AddScoped<IAmbienteRecursoService, AmbienteRecursoService>();
 builder.Services.AddScoped<ITurmaService, TurmaService>();
+builder.Services.AddScoped<ITurmaOcorrenciaService, TurmaOcorrenciaService>();
 builder.Services.AddScoped<IPeriodoLetivoService, PeriodoLetivoService>();
 builder.Services.AddScoped<IFeriadoRecessoService, FeriadoRecessoService>();
 builder.Services.AddScoped<IUsuarioService, UsuarioService>();

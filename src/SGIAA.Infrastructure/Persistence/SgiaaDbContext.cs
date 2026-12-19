@@ -40,6 +40,7 @@ public class SgiaaDbContext : DbContext
     public DbSet<Recurso> Recursos => Set<Recurso>();
     public DbSet<AmbienteRecurso> AmbienteRecursos => Set<AmbienteRecurso>();
     public DbSet<Turma> Turmas => Set<Turma>();
+    public DbSet<TurmaOcorrencia> TurmaOcorrencias => Set<TurmaOcorrencia>();
     public DbSet<PeriodoLetivo> PeriodosLetivos => Set<PeriodoLetivo>();
     public DbSet<FeriadoRecesso> FeriadosRecessos => Set<FeriadoRecesso>();
     public DbSet<Programacao> Programacoes => Set<Programacao>();
@@ -269,6 +270,15 @@ public class SgiaaDbContext : DbContext
             e.HasIndex(t => t.Codigo).IsUnique();
             e.HasOne(t => t.Curso).WithMany().HasForeignKey(t => t.CursoId);
             e.HasOne(t => t.PeriodoLetivo).WithMany(p => p.Turmas).HasForeignKey(t => t.PeriodoLetivoId);
+        });
+
+        modelBuilder.Entity<TurmaOcorrencia>(e =>
+        {
+            e.ToTable("turma_ocorrencia");
+            e.Property(o => o.Descricao).HasMaxLength(TurmaOcorrencia.LimiteDescricao).IsRequired();
+            e.HasIndex(o => new { o.TurmaId, o.DataOcorrencia, o.Id });
+            e.HasOne(o => o.Turma).WithMany(t => t.Ocorrencias).HasForeignKey(o => o.TurmaId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(o => o.Instrutor).WithMany().HasForeignKey(o => o.InstrutorId).OnDelete(DeleteBehavior.SetNull);
         });
 
         modelBuilder.Entity<PeriodoLetivo>(e =>

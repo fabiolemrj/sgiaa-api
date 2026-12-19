@@ -6,6 +6,9 @@ using System.Text.Json;
 using SGIAA.Application.Auth.Dtos;
 using SGIAA.Application.Cursos.Dtos;
 using SGIAA.Application.Identity.Dtos;
+using SGIAA.Application.Instrutores.Dtos;
+using SGIAA.Application.Turmas.Dtos;
+using SGIAA.Domain.Enums;
 
 namespace SGIAA.Api.Tests;
 
@@ -38,6 +41,44 @@ public class ApiIntegrationTests : IClassFixture<SgiaaApiFactory>
     private static void Autenticar(HttpClient client, string token)
     {
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+    }
+
+    private static async Task<int> LerIdAsync(HttpResponseMessage response)
+    {
+        using var documento = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        return documento.RootElement.GetProperty("id").GetInt32();
+    }
+
+    private async Task<int> CriarTurmaParaOcorrenciasAsync(
+        HttpClient client,
+        DateOnly dataInicio,
+        DateOnly dataFim)
+    {
+        var criarCurso = await client.PostAsJsonAsync(
+            "/api/v1/cursos",
+            new CriarCursoRequest($"Curso ocorrências {Guid.NewGuid():N}", 40, null));
+        Assert.Equal(HttpStatusCode.Created, criarCurso.StatusCode);
+        var cursoId = await LerIdAsync(criarCurso);
+
+        var criarTurma = await client.PostAsJsonAsync(
+            "/api/v1/turmas",
+            new CriarTurmaRequest(
+                $"T-{Guid.NewGuid():N}",
+                cursoId,
+                dataInicio,
+                dataFim,
+                20));
+        Assert.Equal(HttpStatusCode.Created, criarTurma.StatusCode);
+        return await LerIdAsync(criarTurma);
+    }
+
+    private static async Task<int> CriarInstrutorAsync(HttpClient client, string nome)
+    {
+        var response = await client.PostAsJsonAsync(
+            "/api/v1/instrutores",
+            new CriarInstrutorRequest(nome));
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        return await LerIdAsync(response);
     }
 
     private async Task<string> CriarTokenComPerfilAsync(HttpClient client, string perfilNome)
@@ -349,6 +390,9 @@ public class ApiIntegrationTests : IClassFixture<SgiaaApiFactory>
             (HttpMethod.Post, "/api/v1/turmas"),
             (HttpMethod.Put, "/api/v1/turmas/1"),
             (HttpMethod.Delete, "/api/v1/turmas/1"),
+            (HttpMethod.Post, "/api/v1/turmas/1/ocorrencias"),
+            (HttpMethod.Put, "/api/v1/turmas/1/ocorrencias/1"),
+            (HttpMethod.Delete, "/api/v1/turmas/1/ocorrencias/1"),
             (HttpMethod.Post, "/api/v1/periodos-letivos"),
             (HttpMethod.Post, "/api/v1/feriados-recessos"),
             (HttpMethod.Post, "/api/v1/programacoes"),
@@ -389,5 +433,279 @@ public class ApiIntegrationTests : IClassFixture<SgiaaApiFactory>
             new CriarCursoRequest($"Curso coordenação {Guid.NewGuid():N}", 40, null));
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task TurmaOcorrencias_AdminCriaListaAtualizaERemove()
+    {
+        using var client = await CriarClienteAsync();
+        var token = await LoginAsync(client, SgiaaApiFactory.AdminEmail, SgiaaApiFactory.AdminPassword);
+        Autenticar(client, token);
+
+        var turmaId = await CriarTurmaParaOcorrenciasAsync(
+            client,
+            new DateOnly(2026, 12, 1),
+            new DateOnly(2026, 12, 31));
+        var instrutorId = await CriarInstrutorAsync(client, $"Instrutor {Guid.NewGuid():N}");
+
+        var criarProblema = await client.PostAsJsonAsync(
+            $"/api/v1/turmas/{turmaId}/ocorrencias",
+            new CriarTurmaOcorrenciaRequest(
+                TipoOcorrenciaTurma.Problema,
+                new DateOnly(2026, 12, 10),
+                "Problema observado em aula"));
+        Assert.Equal(HttpStatusCode.Created, criarProblema.StatusCode);
+        var problema = await criarProblema.Content.ReadFromJsonAsync<TurmaOcorrenciaResponse>();
+        Assert.NotNull(problema);
+        Assert.Equal(turmaId, problema!.TurmaId);
+        Assert.Null(problema.Pontuacao);
+        Assert.Null(problema.InstrutorNome);
+
+        var criarPontuacao = await client.PostAsJsonAsync(
+            $"/api/v1/turmas/{turmaId}/ocorrencias",
+            new CriarTurmaOcorrenciaRequest(
+                TipoOcorrenciaTurma.PontuacaoInstrutor,
+                new DateOnly(2026, 12, 20),
+                "Pontuação da turma",
+                8,
+                instrutorId));
+        Assert.Equal(HttpStatusCode.Created, criarPontuacao.StatusCode);
+        var pontuacao = await criarPontuacao.Content.ReadFromJsonAsync<TurmaOcorrenciaResponse>();
+        Assert.NotNull(pontuacao);
+        Assert.Equal(8, pontuacao!.Pontuacao);
+        Assert.Contains("Instrutor", pontuacao.InstrutorNome);
+
+        var listar = await client.GetFromJsonAsync<List<TurmaOcorrenciaResponse>>(
+            $"/api/v1/turmas/{turmaId}/ocorrencias");
+        Assert.NotNull(listar);
+        Assert.Equal(2, listar!.Count);
+        Assert.Equal(pontuacao.Id, listar[0].Id);
+
+        var atualizar = await client.PutAsJsonAsync(
+            $"/api/v1/turmas/{turmaId}/ocorrencias/{problema.Id}",
+            new AtualizarTurmaOcorrenciaRequest(
+                TipoOcorrenciaTurma.CasoSucesso,
+                new DateOnly(2026, 12, 15),
+                "Problema resolvido com sucesso"));
+        Assert.Equal(HttpStatusCode.NoContent, atualizar.StatusCode);
+
+        var obtida = await client.GetFromJsonAsync<TurmaOcorrenciaResponse>(
+            $"/api/v1/turmas/{turmaId}/ocorrencias/{problema.Id}");
+        Assert.NotNull(obtida);
+        Assert.Equal(TipoOcorrenciaTurma.CasoSucesso, obtida!.Tipo);
+        Assert.Equal("Problema resolvido com sucesso", obtida.Descricao);
+
+        var remover = await client.DeleteAsync($"/api/v1/turmas/{turmaId}/ocorrencias/{pontuacao.Id}");
+        Assert.Equal(HttpStatusCode.NoContent, remover.StatusCode);
+
+        var restantes = await client.GetFromJsonAsync<List<TurmaOcorrenciaResponse>>(
+            $"/api/v1/turmas/{turmaId}/ocorrencias");
+        Assert.NotNull(restantes);
+        Assert.Single(restantes!);
+
+        var auditoria = await client.GetAsync("/api/v1/auditoria?modulo=Turmas&operacao=CriarOcorrencia");
+        Assert.Equal(HttpStatusCode.OK, auditoria.StatusCode);
+        using var documento = JsonDocument.Parse(await auditoria.Content.ReadAsStringAsync());
+        Assert.True(documento.RootElement.GetProperty("totalItens").GetInt32() >= 2);
+    }
+
+    [Fact]
+    public async Task TurmaOcorrencias_ValidacoesEOcorrenciaDeOutraTurma()
+    {
+        using var client = await CriarClienteAsync();
+        var token = await LoginAsync(client, SgiaaApiFactory.AdminEmail, SgiaaApiFactory.AdminPassword);
+        Autenticar(client, token);
+
+        var turmaId = await CriarTurmaParaOcorrenciasAsync(
+            client,
+            new DateOnly(2026, 12, 1),
+            new DateOnly(2026, 12, 31));
+        var outraTurmaId = await CriarTurmaParaOcorrenciasAsync(
+            client,
+            new DateOnly(2026, 12, 1),
+            new DateOnly(2026, 12, 31));
+
+        var dataFora = await client.PostAsJsonAsync(
+            $"/api/v1/turmas/{turmaId}/ocorrencias",
+            new CriarTurmaOcorrenciaRequest(
+                TipoOcorrenciaTurma.Problema,
+                new DateOnly(2027, 1, 5),
+                "Fora do período"));
+        Assert.Equal(HttpStatusCode.BadRequest, dataFora.StatusCode);
+
+        var semPontuacao = await client.PostAsJsonAsync(
+            $"/api/v1/turmas/{turmaId}/ocorrencias",
+            new CriarTurmaOcorrenciaRequest(
+                TipoOcorrenciaTurma.PontuacaoInstrutor,
+                new DateOnly(2026, 12, 10),
+                "Sem pontuação",
+                null,
+                1));
+        Assert.Equal(HttpStatusCode.BadRequest, semPontuacao.StatusCode);
+
+        var pontuacaoFora = await client.PostAsJsonAsync(
+            $"/api/v1/turmas/{turmaId}/ocorrencias",
+            new CriarTurmaOcorrenciaRequest(
+                TipoOcorrenciaTurma.PontuacaoInstrutor,
+                new DateOnly(2026, 12, 10),
+                "Pontuação inválida",
+                11,
+                1));
+        Assert.Equal(HttpStatusCode.BadRequest, pontuacaoFora.StatusCode);
+
+        var pontuacaoEmProblema = await client.PostAsJsonAsync(
+            $"/api/v1/turmas/{turmaId}/ocorrencias",
+            new CriarTurmaOcorrenciaRequest(
+                TipoOcorrenciaTurma.Problema,
+                new DateOnly(2026, 12, 10),
+                "Problema com pontuação",
+                5));
+        Assert.Equal(HttpStatusCode.BadRequest, pontuacaoEmProblema.StatusCode);
+
+        var instrutorInexistente = await client.PostAsJsonAsync(
+            $"/api/v1/turmas/{turmaId}/ocorrencias",
+            new CriarTurmaOcorrenciaRequest(
+                TipoOcorrenciaTurma.ObservacaoParticipante,
+                new DateOnly(2026, 12, 10),
+                "Observação",
+                null,
+                999999));
+        Assert.Equal(HttpStatusCode.BadRequest, instrutorInexistente.StatusCode);
+
+        var criar = await client.PostAsJsonAsync(
+            $"/api/v1/turmas/{turmaId}/ocorrencias",
+            new CriarTurmaOcorrenciaRequest(
+                TipoOcorrenciaTurma.Deficiencia,
+                new DateOnly(2026, 12, 10),
+                "Deficiência identificada"));
+        Assert.Equal(HttpStatusCode.Created, criar.StatusCode);
+        var ocorrencia = await criar.Content.ReadFromJsonAsync<TurmaOcorrenciaResponse>();
+        Assert.NotNull(ocorrencia);
+
+        var obterOutraTurma = await client.GetAsync(
+            $"/api/v1/turmas/{outraTurmaId}/ocorrencias/{ocorrencia!.Id}");
+        Assert.Equal(HttpStatusCode.NotFound, obterOutraTurma.StatusCode);
+
+        var atualizarOutraTurma = await client.PutAsJsonAsync(
+            $"/api/v1/turmas/{outraTurmaId}/ocorrencias/{ocorrencia.Id}",
+            new AtualizarTurmaOcorrenciaRequest(
+                TipoOcorrenciaTurma.Deficiencia,
+                new DateOnly(2026, 12, 10),
+                "Tentativa"));
+        Assert.Equal(HttpStatusCode.NotFound, atualizarOutraTurma.StatusCode);
+
+        var removerOutraTurma = await client.DeleteAsync(
+            $"/api/v1/turmas/{outraTurmaId}/ocorrencias/{ocorrencia.Id}");
+        Assert.Equal(HttpStatusCode.NotFound, removerOutraTurma.StatusCode);
+    }
+
+    [Fact]
+    public async Task TurmaOcorrencias_TurmaCanceladaNaoPermiteEscrita()
+    {
+        using var client = await CriarClienteAsync();
+        var token = await LoginAsync(client, SgiaaApiFactory.AdminEmail, SgiaaApiFactory.AdminPassword);
+        Autenticar(client, token);
+
+        var turmaId = await CriarTurmaParaOcorrenciasAsync(
+            client,
+            new DateOnly(2026, 12, 1),
+            new DateOnly(2026, 12, 31));
+
+        var criar = await client.PostAsJsonAsync(
+            $"/api/v1/turmas/{turmaId}/ocorrencias",
+            new CriarTurmaOcorrenciaRequest(
+                TipoOcorrenciaTurma.Problema,
+                new DateOnly(2026, 12, 10),
+                "Problema antes do cancelamento"));
+        Assert.Equal(HttpStatusCode.Created, criar.StatusCode);
+        var ocorrencia = await criar.Content.ReadFromJsonAsync<TurmaOcorrenciaResponse>();
+        Assert.NotNull(ocorrencia);
+
+        var cancelar = await client.DeleteAsync($"/api/v1/turmas/{turmaId}");
+        Assert.Equal(HttpStatusCode.NoContent, cancelar.StatusCode);
+
+        var nova = await client.PostAsJsonAsync(
+            $"/api/v1/turmas/{turmaId}/ocorrencias",
+            new CriarTurmaOcorrenciaRequest(
+                TipoOcorrenciaTurma.Problema,
+                new DateOnly(2026, 12, 11),
+                "Nova ocorrência"));
+        Assert.Equal(HttpStatusCode.BadRequest, nova.StatusCode);
+
+        var atualizar = await client.PutAsJsonAsync(
+            $"/api/v1/turmas/{turmaId}/ocorrencias/{ocorrencia!.Id}",
+            new AtualizarTurmaOcorrenciaRequest(
+                TipoOcorrenciaTurma.Problema,
+                new DateOnly(2026, 12, 11),
+                "Atualização"));
+        Assert.Equal(HttpStatusCode.BadRequest, atualizar.StatusCode);
+
+        var remover = await client.DeleteAsync($"/api/v1/turmas/{turmaId}/ocorrencias/{ocorrencia.Id}");
+        Assert.Equal(HttpStatusCode.BadRequest, remover.StatusCode);
+
+        var listar = await client.GetAsync($"/api/v1/turmas/{turmaId}/ocorrencias");
+        Assert.Equal(HttpStatusCode.OK, listar.StatusCode);
+    }
+
+    [Fact]
+    public async Task PerfilConsulta_PodeConsultarOcorrenciasMasNaoAlterar()
+    {
+        using var client = await CriarClienteAsync();
+        var adminToken = await LoginAsync(client, SgiaaApiFactory.AdminEmail, SgiaaApiFactory.AdminPassword);
+        Autenticar(client, adminToken);
+
+        var turmaId = await CriarTurmaParaOcorrenciasAsync(
+            client,
+            new DateOnly(2026, 12, 1),
+            new DateOnly(2026, 12, 31));
+
+        var consultaToken = await CriarTokenComPerfilAsync(client, "Consulta");
+        Autenticar(client, consultaToken);
+
+        var listar = await client.GetAsync($"/api/v1/turmas/{turmaId}/ocorrencias");
+        Assert.Equal(HttpStatusCode.OK, listar.StatusCode);
+
+        var criar = await client.PostAsJsonAsync(
+            $"/api/v1/turmas/{turmaId}/ocorrencias",
+            new CriarTurmaOcorrenciaRequest(
+                TipoOcorrenciaTurma.Problema,
+                new DateOnly(2026, 12, 10),
+                "Sem permissão"));
+        Assert.Equal(HttpStatusCode.Forbidden, criar.StatusCode);
+
+        var atualizar = await client.PutAsJsonAsync(
+            $"/api/v1/turmas/{turmaId}/ocorrencias/1",
+            new AtualizarTurmaOcorrenciaRequest(
+                TipoOcorrenciaTurma.Problema,
+                new DateOnly(2026, 12, 10),
+                "Sem permissão"));
+        Assert.Equal(HttpStatusCode.Forbidden, atualizar.StatusCode);
+
+        var remover = await client.DeleteAsync($"/api/v1/turmas/{turmaId}/ocorrencias/1");
+        Assert.Equal(HttpStatusCode.Forbidden, remover.StatusCode);
+    }
+
+    [Fact]
+    public async Task PerfilCoordenacao_PodeCriarOcorrencia()
+    {
+        using var client = await CriarClienteAsync();
+        var adminToken = await LoginAsync(client, SgiaaApiFactory.AdminEmail, SgiaaApiFactory.AdminPassword);
+        Autenticar(client, adminToken);
+
+        var turmaId = await CriarTurmaParaOcorrenciasAsync(
+            client,
+            new DateOnly(2026, 12, 1),
+            new DateOnly(2026, 12, 31));
+
+        var coordenacaoToken = await CriarTokenComPerfilAsync(client, "Coordenação");
+        Autenticar(client, coordenacaoToken);
+
+        var criar = await client.PostAsJsonAsync(
+            $"/api/v1/turmas/{turmaId}/ocorrencias",
+            new CriarTurmaOcorrenciaRequest(
+                TipoOcorrenciaTurma.CasoSucesso,
+                new DateOnly(2026, 12, 10),
+                "Caso de sucesso"));
+        Assert.Equal(HttpStatusCode.Created, criar.StatusCode);
     }
 }

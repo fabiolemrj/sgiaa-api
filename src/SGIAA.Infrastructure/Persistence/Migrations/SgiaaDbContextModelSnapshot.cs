@@ -1212,6 +1212,51 @@ namespace SGIAA.Infrastructure.Persistence.Migrations
                     b.ToTable("turma", (string)null);
                 });
 
+            modelBuilder.Entity("SGIAA.Domain.Turmas.TurmaOcorrencia", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("DataOcorrencia")
+                        .HasColumnType("date")
+                        .HasColumnName("data_ocorrencia");
+
+                    b.Property<string>("Descricao")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("varchar(2000)")
+                        .HasColumnName("descricao");
+
+                    b.Property<int?>("InstrutorId")
+                        .HasColumnType("int")
+                        .HasColumnName("instrutor_id");
+
+                    b.Property<int?>("Pontuacao")
+                        .HasColumnType("int")
+                        .HasColumnName("pontuacao");
+
+                    b.Property<int>("Tipo")
+                        .HasColumnType("int")
+                        .HasColumnName("tipo");
+
+                    b.Property<int>("TurmaId")
+                        .HasColumnType("int")
+                        .HasColumnName("turma_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_turma_ocorrencia");
+
+                    b.HasIndex("InstrutorId")
+                        .HasDatabaseName("ix_turma_ocorrencia_instrutor_id");
+
+                    b.HasIndex("TurmaId", "DataOcorrencia", "Id")
+                        .HasDatabaseName("ix_turma_ocorrencia_turma_id_data_ocorrencia_id");
+
+                    b.ToTable("turma_ocorrencia", (string)null);
+                });
+
             modelBuilder.Entity("SGIAA.Domain.Academico.Disciplina", b =>
                 {
                     b.HasOne("SGIAA.Domain.Academico.Modulo", "Modulo")
@@ -1562,6 +1607,26 @@ namespace SGIAA.Infrastructure.Persistence.Migrations
                     b.Navigation("PeriodoLetivo");
                 });
 
+            modelBuilder.Entity("SGIAA.Domain.Turmas.TurmaOcorrencia", b =>
+                {
+                    b.HasOne("SGIAA.Domain.Instrutores.Instrutor", "Instrutor")
+                        .WithMany()
+                        .HasForeignKey("InstrutorId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_turma_ocorrencia_instrutor_instrutor_id");
+
+                    b.HasOne("SGIAA.Domain.Turmas.Turma", "Turma")
+                        .WithMany("Ocorrencias")
+                        .HasForeignKey("TurmaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_turma_ocorrencia_turma_turma_id");
+
+                    b.Navigation("Instrutor");
+
+                    b.Navigation("Turma");
+                });
+
             modelBuilder.Entity("SGIAA.Domain.Academico.Curso", b =>
                 {
                     b.Navigation("Modulos");
@@ -1619,6 +1684,11 @@ namespace SGIAA.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("SGIAA.Domain.Turmas.PeriodoLetivo", b =>
                 {
                     b.Navigation("Turmas");
+                });
+
+            modelBuilder.Entity("SGIAA.Domain.Turmas.Turma", b =>
+                {
+                    b.Navigation("Ocorrencias");
                 });
 #pragma warning restore 612, 618
         }

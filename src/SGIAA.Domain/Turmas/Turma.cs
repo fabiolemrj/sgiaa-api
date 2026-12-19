@@ -16,6 +16,7 @@ public class Turma : BaseEntity
 
     public Curso Curso { get; private set; } = null!;
     public PeriodoLetivo? PeriodoLetivo { get; private set; }
+    public ICollection<TurmaOcorrencia> Ocorrencias { get; private set; } = new List<TurmaOcorrencia>();
 
     private Turma() { }
 

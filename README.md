@@ -64,9 +64,19 @@ Em `Development`, a API aplica migrations e executa o seed inicial. Para produç
 
 ## Autorização (RBAC)
 
-As operações de escrita em cadastros, programações e encontros exigem a permissão `REGISTROS_GERENCIAR`, concedida por padrão aos perfis **Administrador** e **Coordenação**. Operações específicas usam `USUARIOS_ADMINISTRAR`, `INSTRUTOR_APTIDAO_ALTERAR`, `EMAIL_ENVIAR`, `CALENDARIO_REORGANIZAR_PERIODOS` e `AUDITORIA_CONSULTAR`.
+As operações de escrita em cadastros (incluindo ocorrências de turma), programações e encontros exigem a permissão `REGISTROS_GERENCIAR`, concedida por padrão aos perfis **Administrador** e **Coordenação**. Operações específicas usam `USUARIOS_ADMINISTRAR`, `INSTRUTOR_APTIDAO_ALTERAR`, `EMAIL_ENVIAR`, `CALENDARIO_REORGANIZAR_PERIODOS` e `AUDITORIA_CONSULTAR`.
 
 O perfil **Consulta** não recebe permissões de escrita por padrão e não pode adicionar, editar ou apagar registros; chamadas às rotas de escrita retornam `403 Forbidden`. A migration `RegistrosGerenciarPermissao` cria a permissão e a vincula aos perfis iniciais em bancos existentes.
+
+## Ocorrências da turma
+
+A sublista de ocorrências é exposta em `/api/v1/turmas/{turmaId}/ocorrencias`:
+
+- `GET` (lista) e `GET /{id}`: qualquer usuário autenticado (inclui perfil Consulta).
+- `POST`, `PUT /{id}` e `DELETE /{id}`: exigem `REGISTROS_GERENCIAR`.
+- Tipos: Problema, Deficiência, Caso de sucesso, Observação de participante e Pontuação do instrutor (pontuação inteira 0–10 e instrutor obrigatórios).
+- Turmas canceladas permitem apenas consulta; inclusão, alteração e remoção são auditadas no módulo `Turmas`.
+- A migration `Fase9TurmaOcorrencias` cria a tabela `turma_ocorrencia` e o índice `(turma_id, data_ocorrencia, id)`.
 
 ## Docker
 
