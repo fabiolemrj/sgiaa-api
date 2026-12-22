@@ -33,6 +33,8 @@ public static class DependencyInjection
         services.AddScoped<IPerfilPermissaoRepository, PerfilPermissaoRepository>();
 
         services.AddScoped(typeof(IRepository<>), typeof(EfRepository<>));
+        services.AddScoped<IUnitOfWork, UnitOfWork>();
+        services.AddScoped<IIdempotenciaRepository, IdempotenciaRepository>();
         services.AddScoped<IAmbienteRecursoRepository, AmbienteRecursoRepository>();
         services.AddScoped<IAgendaRepository, AgendaRepository>();
         services.AddScoped<ICalendarioQueryRepository, CalendarioQueryRepository>();

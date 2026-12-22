@@ -46,12 +46,14 @@ public class Encontro : BaseEntity
         Situacao = SituacaoEncontro.Programada;
     }
 
-    public void Remanejar(DateOnly data, TimeOnly horaInicio, TimeOnly horaFim)
+    public void Remanejar(DateOnly data, TimeOnly horaInicio, TimeOnly horaFim, int? duracaoMinutos = null)
     {
-        Validar(data, horaInicio, horaFim, DuracaoMinutos);
+        var duracao = duracaoMinutos ?? DuracaoMinutos;
+        Validar(data, horaInicio, horaFim, duracao);
         Data = data;
         HoraInicio = horaInicio;
         HoraFim = horaFim;
+        DuracaoMinutos = duracao;
     }
 
     public void TrocarInstrutor(int? instrutorId) => InstrutorId = instrutorId;

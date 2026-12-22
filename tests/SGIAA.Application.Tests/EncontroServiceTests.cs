@@ -1,4 +1,4 @@
-using System.Linq.Expressions;
+﻿using System.Linq.Expressions;
 using SGIAA.Application.Agenda;
 using SGIAA.Application.Agenda.Dtos;
 using SGIAA.Application.Contracts.Identity;
@@ -137,12 +137,16 @@ public class EncontroServiceTests
             Instrutor = new Instrutor("João"),
             Aptidao = StatusAptidao.NaoApto,
         };
+        var reorganizacao = new FakeReorganizacaoService();
         var service = new EncontroService(
             encontros,
             new FakeRepository<EncontroHistorico>(),
             programacoes,
             new FakeUsuarioContexto(),
-            new ScheduleConflictValidator(query));
+            new ScheduleConflictValidator(query),
+            new FakeUnitOfWork(),
+            new FakeIdempotenciaRepository(),
+            reorganizacao);
 
         var excecao = await Assert.ThrowsAsync<ValidacaoException>(
             () => service.CriarAsync(CriarRequest(1, 1)));
@@ -162,12 +166,16 @@ public class EncontroServiceTests
             Instrutor = new Instrutor("João"),
             Aptidao = StatusAptidao.Apto,
         };
+        var reorganizacao = new FakeReorganizacaoService();
         var service = new EncontroService(
             encontros,
             new FakeRepository<EncontroHistorico>(),
             programacoes,
             new FakeUsuarioContexto(),
-            new ScheduleConflictValidator(query));
+            new ScheduleConflictValidator(query),
+            new FakeUnitOfWork(),
+            new FakeIdempotenciaRepository(),
+            reorganizacao);
 
         var resposta = await service.CriarAsync(CriarRequest(1, 1));
 
@@ -188,12 +196,16 @@ public class EncontroServiceTests
             Instrutor = new Instrutor("João"),
             Aptidao = StatusAptidao.Pendente,
         };
+        var reorganizacao = new FakeReorganizacaoService();
         var service = new EncontroService(
             encontros,
             new FakeRepository<EncontroHistorico>(),
             programacoes,
             new FakeUsuarioContexto(),
-            new ScheduleConflictValidator(query));
+            new ScheduleConflictValidator(query),
+            new FakeUnitOfWork(),
+            new FakeIdempotenciaRepository(),
+            reorganizacao);
 
         var request = new AtualizarEncontroRequest(
             new DateOnly(2026, 12, 16),
@@ -219,12 +231,16 @@ public class EncontroServiceTests
             Instrutor = new Instrutor("João"),
             Aptidao = StatusAptidao.NaoApto,
         };
+        var reorganizacao = new FakeReorganizacaoService();
         var service = new EncontroService(
             encontros,
             new FakeRepository<EncontroHistorico>(),
             programacoes,
             new FakeUsuarioContexto(),
-            new ScheduleConflictValidator(query));
+            new ScheduleConflictValidator(query),
+            new FakeUnitOfWork(),
+            new FakeIdempotenciaRepository(),
+            reorganizacao);
 
         var request = new AtualizarEncontroRequest(
             new DateOnly(2026, 12, 16),
@@ -235,5 +251,126 @@ public class EncontroServiceTests
         await service.RemanejarAsync(1, request);
 
         Assert.Equal(1, encontro.InstrutorId);
+    }
+
+    private sealed class FakeUnitOfWork : IUnitOfWork
+    {
+        public async Task<T> ExecutarEmTransacaoAsync<T>(Func<Task<T>> operacao, CancellationToken ct = default)
+            => await operacao();
+
+        public async Task ExecutarEmTransacaoAsync(Func<Task> operacao, CancellationToken ct = default)
+            => await operacao();
+    }
+
+    private sealed class FakeIdempotenciaRepository : IIdempotenciaRepository
+    {
+        private readonly HashSet<string> _chaves = [];
+
+        public Task<bool> RegistrarAsync(string chave, string endpoint, CancellationToken ct = default)
+            => Task.FromResult(_chaves.Add($"{endpoint}|{chave}"));
+    }
+
+    private sealed class FakeReorganizacaoService : ICalendarReorganizationService
+    {
+        public List<(int ProgramacaoId, bool ReporCargaCancelada)> Chamadas { get; } = [];
+
+        public Task<PreviaReorganizacaoResponse> GerarPreviaAsync(int programacaoId, CancellationToken ct = default)
+            => throw new NotImplementedException();
+
+        public Task<ConfirmacaoReorganizacaoResponse> ConfirmarAsync(
+            int programacaoId,
+            string? chaveIdempotencia = null,
+            CancellationToken ct = default)
+            => throw new NotImplementedException();
+
+        public Task<ResultadoReorganizacaoCadeia> ReorganizarCadeiaAsync(
+            int programacaoId,
+            bool reporCargaCancelada,
+            CancellationToken ct = default)
+        {
+            Chamadas.Add((programacaoId, reporCargaCancelada));
+            return Task.FromResult(new ResultadoReorganizacaoCadeia([]));
+        }
+    }
+
+    private static Encontro CriarEncontroEm(int id, int programacaoId, DateOnly data)
+    {
+        var encontro = new Encontro(
+            programacaoId,
+            data,
+            new TimeOnly(19, 0),
+            new TimeOnly(21, 0),
+            120);
+        typeof(BaseEntity).GetProperty("Id")!.SetValue(encontro, id);
+        return encontro;
+    }
+
+    private static (EncontroService Servico, FakeRepository<Encontro> Encontros, FakeReorganizacaoService Reorganizacao)
+        CriarServicoDeCancelamento(params Encontro[] existentes)
+    {
+        var encontros = new FakeRepository<Encontro>();
+        foreach (var encontro in existentes)
+        {
+            encontros.AdicionarExistente(encontro);
+        }
+
+        var programacoes = new FakeRepository<Programacao>();
+        programacoes.AdicionarExistente(CriarProgramacao(1));
+
+        var reorganizacao = new FakeReorganizacaoService();
+        var servico = new EncontroService(
+            encontros,
+            new FakeRepository<EncontroHistorico>(),
+            programacoes,
+            new FakeUsuarioContexto(),
+            new ScheduleConflictValidator(new FakeCalendarioQueryRepository()),
+            new FakeUnitOfWork(),
+            new FakeIdempotenciaRepository(),
+            reorganizacao);
+
+        return (servico, encontros, reorganizacao);
+    }
+
+    [Fact]
+    public async Task AlterarSituacao_CancelarEncontroIntermediario_ReorganizaRepondoCarga()
+    {
+        var (servico, _, reorganizacao) = CriarServicoDeCancelamento(
+            CriarEncontroEm(1, 1, new DateOnly(2026, 12, 14)),
+            CriarEncontroEm(2, 1, new DateOnly(2026, 12, 16)),
+            CriarEncontroEm(3, 1, new DateOnly(2026, 12, 21)));
+
+        await servico.AlterarSituacaoAsync(1, SituacaoEncontro.Cancelada);
+
+        var chamada = Assert.Single(reorganizacao.Chamadas);
+        Assert.Equal(1, chamada.ProgramacaoId);
+        Assert.True(chamada.ReporCargaCancelada);
+    }
+
+    [Fact]
+    public async Task AlterarSituacao_CancelarUltimoEncontro_NaoRepoeCarga()
+    {
+        var (servico, _, reorganizacao) = CriarServicoDeCancelamento(
+            CriarEncontroEm(1, 1, new DateOnly(2026, 12, 14)),
+            CriarEncontroEm(2, 1, new DateOnly(2026, 12, 16)),
+            CriarEncontroEm(3, 1, new DateOnly(2026, 12, 21)));
+
+        await servico.AlterarSituacaoAsync(3, SituacaoEncontro.Cancelada);
+
+        var chamada = Assert.Single(reorganizacao.Chamadas);
+        Assert.False(chamada.ReporCargaCancelada);
+    }
+
+    [Fact]
+    public async Task AlterarSituacao_CancelarEncontroJaCancelado_NaoReorganiza()
+    {
+        var cancelado = CriarEncontroEm(1, 1, new DateOnly(2026, 12, 14));
+        cancelado.MarcarCancelada();
+        var (servico, _, reorganizacao) = CriarServicoDeCancelamento(
+            cancelado,
+            CriarEncontroEm(2, 1, new DateOnly(2026, 12, 16)));
+
+        await servico.AlterarSituacaoAsync(1, SituacaoEncontro.Cancelada);
+
+        Assert.Empty(reorganizacao.Chamadas);
     }
 }

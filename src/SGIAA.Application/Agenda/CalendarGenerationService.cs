@@ -1,4 +1,4 @@
-using SGIAA.Application.Agenda.Dtos;
+﻿using SGIAA.Application.Agenda.Dtos;
 using SGIAA.Application.Contracts.Persistence;
 using SGIAA.Application.Exceptions;
 using SGIAA.Domain.Agenda;
@@ -79,7 +79,13 @@ public class CalendarGenerationService : ICalendarGenerationService
         return new ConfirmacaoGeracaoResponse(programacao.Id, encontros.Count, encontros.Select(e => e.Id).ToList());
     }
 
-    public async Task<PreviaRecalculoResponse> RecalcularPreviaAsync(int programacaoId, CancellationToken ct = default)
+    public Task<PreviaRecalculoResponse> RecalcularPreviaAsync(int programacaoId, CancellationToken ct = default)
+        => RecalcularPreviaAsync(programacaoId, new OpcoesRecalculo(), ct);
+
+    public async Task<PreviaRecalculoResponse> RecalcularPreviaAsync(
+        int programacaoId,
+        OpcoesRecalculo opcoes,
+        CancellationToken ct = default)
     {
         var programacao = await ObterProgramacaoAsync(programacaoId, ct);
         var disciplina = await _query.ObterDisciplinaAsync(programacao.DisciplinaId, ct)
@@ -96,32 +102,68 @@ public class CalendarGenerationService : ICalendarGenerationService
 
         var existentes = await _encontros.ListarAsync(e => e.ProgramacaoId == programacaoId, ct);
         var realizados = existentes.Where(e => e.Situacao == SituacaoEncontro.Realizada).ToList();
-        var futurosExistentes = existentes.Where(e => e.Situacao != SituacaoEncontro.Realizada).ToList();
-
-        var cargaRealizadaMinutos = realizados.Sum(e => e.DuracaoMinutos);
-        var cargaTotalMinutos = disciplina.CargaHoraria * 60;
-        var cargaRestanteMinutos = cargaTotalMinutos - cargaRealizadaMinutos;
+        var cancelados = existentes.Where(e => e.Situacao == SituacaoEncontro.Cancelada).ToList();
+        var planejaveis = existentes
+            .Where(e => e.Situacao != SituacaoEncontro.Realizada && e.Situacao != SituacaoEncontro.Cancelada)
+            .ToList();
 
         var avisos = new List<string>();
         var erros = new List<string>();
 
-        if (cargaRestanteMinutos <= 0)
+        var cargaHorariaTotalMinutos = disciplina.CargaHoraria * 60;
+        var cargaRealizadaMinutos = realizados.Sum(e => e.DuracaoMinutos);
+        var cargaCanceladaMinutos = cancelados.Sum(e => e.DuracaoMinutos);
+        var cargaAlvoMinutos = cargaHorariaTotalMinutos - cargaRealizadaMinutos
+            - (opcoes.ReporCargaCancelada ? 0 : cargaCanceladaMinutos);
+
+        var ultimaRealizada = realizados.Count > 0 ? realizados.Max(e => e.Data) : (DateOnly?)null;
+
+        if (cargaAlvoMinutos <= 0)
         {
-            avisos.Add("A carga horária da disciplina já foi cumprida pelos encontros realizados.");
-            return new PreviaRecalculoResponse(true, [], realizados.Count, futurosExistentes.Count, avisos, erros);
+            avisos.Add("A carga horária da disciplina já foi cumprida pelos encontros realizados e cancelados.");
+            return new PreviaRecalculoResponse(
+                true, [], realizados.Count, planejaveis.Count, avisos, erros,
+                cancelados.Count, programacao.DataInicial, programacao.DataFinal, ultimaRealizada);
         }
 
-        var duracoes = WorkloadCalculator.CalcularDuracaoEncontrosPorMinutos(cargaRestanteMinutos, duracao);
-        var feriados = await _query.ObterFeriadosAsync(programacao.DataInicial, programacao.DataFinal, ct);
-        var diasSelecionados = programacao.DiasSemana.ToHashSet();
-        var bloqueados = BloquearDatas(feriados);
-        var dataInicio = realizados.Count > 0 ? realizados.Max(e => e.Data).AddDays(1) : programacao.DataInicial;
+        if (programacao.DiasSemana.Count == 0)
+        {
+            erros.Add("A programação não possui dias da semana configurados.");
+            return new PreviaRecalculoResponse(
+                false, [], realizados.Count, planejaveis.Count, avisos, erros,
+                cancelados.Count, programacao.DataInicial, programacao.DataFinal, ultimaRealizada);
+        }
 
+        var duracoes = WorkloadCalculator.CalcularDuracaoEncontrosPorMinutos(cargaAlvoMinutos, duracao);
+
+        var dataInicio = opcoes.DataInicioMinima ?? programacao.DataInicial;
+        if (ultimaRealizada.HasValue)
+        {
+            var aposRealizada = ultimaRealizada.Value.AddDays(1);
+            if (aposRealizada > dataInicio)
+            {
+                dataInicio = aposRealizada;
+            }
+        }
+
+        var limiteBusca = opcoes.PermitirEstenderPeriodo
+            ? (programacao.DataFinal > dataInicio ? programacao.DataFinal : dataInicio).AddYears(5)
+            : programacao.DataFinal;
+
+        var feriados = await _query.ObterFeriadosAsync(dataInicio, limiteBusca, ct);
+        var bloqueados = BloquearDatas(feriados);
+        foreach (var cancelado in cancelados)
+        {
+            // Datas de encontros cancelados permanecem ocupadas pelo registro do cancelamento.
+            bloqueados.Add(cancelado.Data);
+        }
+
+        var diasSelecionados = programacao.DiasSemana.ToHashSet();
         var itens = new List<PreviaEncontroItem>();
         var ocorrencias = new List<IntervaloTempo>();
 
         var indice = 0;
-        for (var data = dataInicio; data <= programacao.DataFinal && indice < duracoes.Count; data = data.AddDays(1))
+        for (var data = dataInicio; data <= limiteBusca && indice < duracoes.Count; data = data.AddDays(1))
         {
             var dia = DiaSemanaHelper.De(data);
             if (!diasSelecionados.Contains(dia) || bloqueados.Contains(data))
@@ -146,16 +188,47 @@ public class CalendarGenerationService : ICalendarGenerationService
         if (programacao.InstrutorId.HasValue)
         {
             erros.AddRange(await _conflito.ValidarInstrutorAsync(
-                programacao.InstrutorId.Value, disciplina.Id, ocorrencias, programacaoId, ct));
+                programacao.InstrutorId.Value,
+                disciplina.Id,
+                ocorrencias,
+                programacaoId,
+                opcoes.ProgramacoesIgnoradas,
+                ct));
         }
 
         if (programacao.AmbienteId.HasValue)
         {
             erros.AddRange(await _conflito.ValidarAmbienteAsync(
-                programacao.AmbienteId.Value, programacao.TurmaId, ocorrencias, programacaoId, ct));
+                programacao.AmbienteId.Value,
+                programacao.TurmaId,
+                ocorrencias,
+                programacaoId,
+                opcoes.ProgramacoesIgnoradas,
+                ct));
         }
 
-        return new PreviaRecalculoResponse(completa, itens, realizados.Count, futurosExistentes.Count, avisos, erros);
+        var primeiraOcupada = itens.Count > 0
+            ? itens[0].Data
+            : realizados.Count > 0 ? realizados.Min(e => e.Data) : (DateOnly?)null;
+        erros.AddRange(await ValidarSequenciaAsync(programacao, primeiraOcupada, opcoes.ProgramacoesIgnoradas, ct));
+
+        var ultimaAgenda = itens.Count > 0 ? itens[^1].Data : (DateOnly?)null;
+        var novaDataInicial = primeiraOcupada.HasValue && primeiraOcupada.Value < programacao.DataInicial
+            ? primeiraOcupada.Value
+            : programacao.DataInicial;
+        var novaDataFinal = ultimaAgenda.HasValue && ultimaAgenda.Value > programacao.DataFinal
+            ? ultimaAgenda.Value
+            : programacao.DataFinal;
+
+        DateOnly? ultimaOcupada = ultimaAgenda;
+        if (ultimaRealizada.HasValue && (ultimaOcupada is null || ultimaRealizada.Value > ultimaOcupada.Value))
+        {
+            ultimaOcupada = ultimaRealizada;
+        }
+
+        return new PreviaRecalculoResponse(
+            completa, itens, realizados.Count, planejaveis.Count, avisos, erros,
+            cancelados.Count, novaDataInicial, novaDataFinal, ultimaOcupada);
     }
 
     private async Task<Programacao> ObterProgramacaoAsync(int programacaoId, CancellationToken ct)
@@ -221,7 +294,70 @@ public class CalendarGenerationService : ICalendarGenerationService
                 programacao.AmbienteId.Value, programacao.TurmaId, ocorrencias, ct: ct));
         }
 
+        erros.AddRange(await ValidarSequenciaAsync(
+            programacao,
+            itens.Count > 0 ? itens[0].Data : (DateOnly?)null,
+            programacoesIgnoradas: null,
+            ct));
+
         return new ResultadoGeracao(completa, itens, avisos, erros);
+    }
+
+    /// <summary>
+    /// Garante que a disciplina não inicie antes do término previsto das disciplinas anteriores
+    /// da cadeia curricular do curso na mesma turma.
+    /// </summary>
+    private async Task<List<string>> ValidarSequenciaAsync(
+        Programacao programacao,
+        DateOnly? primeiraData,
+        IReadOnlyCollection<int>? programacoesIgnoradas,
+        CancellationToken ct)
+    {
+        var erros = new List<string>();
+        if (primeiraData is null)
+        {
+            return erros;
+        }
+
+        var sequencias = await _query.ObterSequenciasPorCursoAsync(programacao.CursoId, ct);
+        var ordemAtual = sequencias
+            .Where(s => s.DisciplinaId == programacao.DisciplinaId)
+            .Select(s => (int?)s.Ordem)
+            .Min();
+        if (ordemAtual is null)
+        {
+            return erros;
+        }
+
+        var anteriores = sequencias
+            .Where(s => s.Ordem < ordemAtual.Value)
+            .ToDictionary(s => s.DisciplinaId, s => s.Ordem);
+        if (anteriores.Count == 0)
+        {
+            return erros;
+        }
+
+        var programacoesTurma = await _programacoes.ListarAsync(
+            p => p.TurmaId == programacao.TurmaId && p.Id != programacao.Id, ct);
+
+        foreach (var anterior in programacoesTurma.Where(p =>
+                     anteriores.ContainsKey(p.DisciplinaId)
+                     && (programacoesIgnoradas is null || !programacoesIgnoradas.Contains(p.Id))))
+        {
+            var encontros = await _encontros.ListarAsync(e => e.ProgramacaoId == anterior.Id, ct);
+            var ultima = encontros
+                .Where(e => e.Situacao != SituacaoEncontro.Cancelada)
+                .Select(e => (DateOnly?)e.Data)
+                .Max();
+
+            if (ultima.HasValue && primeiraData.Value <= ultima.Value)
+            {
+                erros.Add(
+                    $"A disciplina {programacao.DisciplinaId} (ordem {ordemAtual.Value}) deve iniciar após o término previsto da disciplina {anterior.DisciplinaId} (ordem {anteriores[anterior.DisciplinaId]}) em {ultima.Value:dd/MM/yyyy}.");
+            }
+        }
+
+        return erros;
     }
 
     private static HashSet<DateOnly> BloquearDatas(IReadOnlyList<FeriadoRecesso> feriados)

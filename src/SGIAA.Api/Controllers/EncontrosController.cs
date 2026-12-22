@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SGIAA.Api.Authorization;
 using SGIAA.Application.Agenda;
@@ -44,7 +44,8 @@ public class EncontrosController : ControllerBase
     [HttpPost("{id:int}/situacao")]
     public async Task<IActionResult> AlterarSituacao(int id, [FromBody] AlterarSituacaoRequest request, CancellationToken ct)
     {
-        await _encontros.AlterarSituacaoAsync(id, request.Situacao, ct);
+        var chaveIdempotencia = Request.Headers["Idempotency-Key"].FirstOrDefault();
+        await _encontros.AlterarSituacaoAsync(id, request.Situacao, chaveIdempotencia, ct);
         return NoContent();
     }
 

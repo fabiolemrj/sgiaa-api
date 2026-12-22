@@ -1,4 +1,4 @@
-using SGIAA.Application.Agenda.Dtos;
+﻿using SGIAA.Application.Agenda.Dtos;
 using SGIAA.Application.Contracts.Identity;
 using SGIAA.Application.Contracts.Persistence;
 using SGIAA.Application.Exceptions;
@@ -9,24 +9,35 @@ namespace SGIAA.Application.Agenda;
 
 public class EncontroService : IEncontroService
 {
+    private const string EndpointSituacao = "encontros/situacao";
+
     private readonly IRepository<Encontro> _encontros;
     private readonly IRepository<EncontroHistorico> _historicos;
     private readonly IRepository<Programacao> _programacoes;
     private readonly IUsuarioContextoService _usuarioContexto;
     private readonly ScheduleConflictValidator _conflito;
+    private readonly IUnitOfWork _uow;
+    private readonly IIdempotenciaRepository _idempotencia;
+    private readonly ICalendarReorganizationService _reorganizacao;
 
     public EncontroService(
         IRepository<Encontro> encontros,
         IRepository<EncontroHistorico> historicos,
         IRepository<Programacao> programacoes,
         IUsuarioContextoService usuarioContexto,
-        ScheduleConflictValidator conflito)
+        ScheduleConflictValidator conflito,
+        IUnitOfWork uow,
+        IIdempotenciaRepository idempotencia,
+        ICalendarReorganizationService reorganizacao)
     {
         _encontros = encontros;
         _historicos = historicos;
         _programacoes = programacoes;
         _usuarioContexto = usuarioContexto;
         _conflito = conflito;
+        _uow = uow;
+        _idempotencia = idempotencia;
+        _reorganizacao = reorganizacao;
     }
 
     public async Task<IReadOnlyList<EncontroResponse>> ListarAsync(int? programacaoId = null, CancellationToken ct = default)
@@ -89,10 +100,54 @@ public class EncontroService : IEncontroService
         await _encontros.SalvarAsync(ct);
     }
 
-    public async Task AlterarSituacaoAsync(int id, SituacaoEncontro situacao, CancellationToken ct = default)
+    public async Task AlterarSituacaoAsync(
+        int id,
+        SituacaoEncontro situacao,
+        string? chaveIdempotencia = null,
+        CancellationToken ct = default)
     {
         var encontro = await _encontros.ObterPorIdAsync(id, ct)
             ?? throw new NaoEncontradoException("Encontro");
+
+        if (situacao == SituacaoEncontro.Cancelada)
+        {
+            if (encontro.Situacao == SituacaoEncontro.Cancelada)
+            {
+                return;
+            }
+
+            await _uow.ExecutarEmTransacaoAsync(async () =>
+            {
+                if (!string.IsNullOrWhiteSpace(chaveIdempotencia)
+                    && !await _idempotencia.RegistrarAsync(chaveIdempotencia, EndpointSituacao, ct))
+                {
+                    throw new ConflitoException("Requisição já processada para esta chave de idempotência.");
+                }
+
+                encontro.MarcarCancelada();
+                encontro.RegistrarHistorico(
+                    "Situação alterada para Cancelada.",
+                    OrigemOperacao.Web,
+                    _usuarioContexto.UsuarioId);
+                await _encontros.SalvarAsync(ct);
+
+                var daProgramacao = await _encontros.ListarAsync(e => e.ProgramacaoId == encontro.ProgramacaoId, ct);
+                var existeEncontroAtivoPosterior = daProgramacao.Any(e =>
+                    e.Id != encontro.Id
+                    && e.Situacao != SituacaoEncontro.Cancelada
+                    && e.Situacao != SituacaoEncontro.Realizada
+                    && e.Data >= encontro.Data);
+
+                // Encontro cancelado que não é o último ativo tem a carga reposta na grade;
+                // o cancelamento do último reduz o período e antecipa as disciplinas seguintes.
+                await _reorganizacao.ReorganizarCadeiaAsync(
+                    encontro.ProgramacaoId,
+                    reporCargaCancelada: existeEncontroAtivoPosterior,
+                    ct);
+            }, ct);
+
+            return;
+        }
 
         switch (situacao)
         {

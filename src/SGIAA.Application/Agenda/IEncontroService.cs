@@ -1,4 +1,4 @@
-using SGIAA.Application.Agenda.Dtos;
+﻿using SGIAA.Application.Agenda.Dtos;
 using SGIAA.Domain.Enums;
 
 namespace SGIAA.Application.Agenda;
@@ -13,7 +13,15 @@ public interface IEncontroService
 
     Task RemanejarAsync(int id, AtualizarEncontroRequest request, CancellationToken ct = default);
 
-    Task AlterarSituacaoAsync(int id, SituacaoEncontro situacao, CancellationToken ct = default);
+    /// <summary>
+    /// Altera a situação do encontro. Cancelar um encontro reorganiza automaticamente a programação
+    /// e as disciplinas subsequentes da turma na mesma transação.
+    /// </summary>
+    Task AlterarSituacaoAsync(
+        int id,
+        SituacaoEncontro situacao,
+        string? chaveIdempotencia = null,
+        CancellationToken ct = default);
 
     Task<IReadOnlyList<EncontroHistoricoResponse>> ObterHistoricoAsync(int id, CancellationToken ct = default);
 }

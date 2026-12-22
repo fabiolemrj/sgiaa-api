@@ -4,6 +4,7 @@ using SGIAA.Domain.Agenda;
 using SGIAA.Domain.Ambientes;
 using SGIAA.Domain.Audit;
 using SGIAA.Domain.Calendario;
+using SGIAA.Domain.Common;
 using SGIAA.Domain.Comunicacao;
 using SGIAA.Domain.Identity;
 using SGIAA.Domain.Instrutores;
@@ -47,6 +48,7 @@ public class SgiaaDbContext : DbContext
     public DbSet<Encontro> Encontros => Set<Encontro>();
     public DbSet<EncontroHistorico> EncontroHistoricos => Set<EncontroHistorico>();
     public DbSet<EmailEnvio> EmailEnvios => Set<EmailEnvio>();
+    public DbSet<RequisicaoIdempotente> RequisicoesIdempotentes => Set<RequisicaoIdempotente>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -310,6 +312,15 @@ public class SgiaaDbContext : DbContext
             e.HasOne(p => p.Instrutor).WithMany().HasForeignKey(p => p.InstrutorId);
             e.HasOne(p => p.Ambiente).WithMany().HasForeignKey(p => p.AmbienteId);
             e.HasIndex(p => new { p.TurmaId, p.DataInicial, p.DataFinal });
+            e.Property(p => p.Versao).IsConcurrencyToken();
+        });
+
+        modelBuilder.Entity<RequisicaoIdempotente>(e =>
+        {
+            e.ToTable("idempotencia_requisicao");
+            e.Property(r => r.Chave).HasMaxLength(100).IsRequired();
+            e.Property(r => r.Endpoint).HasMaxLength(200).IsRequired();
+            e.HasIndex(r => new { r.Endpoint, r.Chave }).IsUnique();
         });
 
         modelBuilder.Entity<Encontro>(e =>

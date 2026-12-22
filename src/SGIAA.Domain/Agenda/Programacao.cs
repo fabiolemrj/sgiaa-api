@@ -22,6 +22,9 @@ public class Programacao : BaseEntity
     public TimeOnly HoraInicio { get; private set; }
     public TimeOnly HoraFim { get; private set; }
 
+    /// <summary>Token de concorrência otimista para evitar reorganizações simultâneas.</summary>
+    public int Versao { get; private set; }
+
     public Curso Curso { get; private set; } = null!;
     public Disciplina Disciplina { get; private set; } = null!;
     public Turma Turma { get; private set; } = null!;
@@ -78,7 +81,20 @@ public class Programacao : BaseEntity
         DiasSemana = diasSemana.Distinct().OrderBy(d => d).ToList();
         HoraInicio = horaInicio;
         HoraFim = horaFim;
+        Versao++;
     }
+
+    /// <summary>Reposiciona o período da programação após reorganização da agenda.</summary>
+    public void AjustarPeriodo(DateOnly dataInicial, DateOnly dataFinal)
+    {
+        Validar(dataInicial, dataFinal, HoraInicio, HoraFim);
+
+        DataInicial = dataInicial;
+        DataFinal = dataFinal;
+    }
+
+    /// <summary>Incrementa o token de concorrência após reorganizar a agenda da programação.</summary>
+    public void MarcarReorganizada() => Versao++;
 
     private static void Validar(DateOnly dataInicial, DateOnly dataFinal, TimeOnly horaInicio, TimeOnly horaFim)
     {

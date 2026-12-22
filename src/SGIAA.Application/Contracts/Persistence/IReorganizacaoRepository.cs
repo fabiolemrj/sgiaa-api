@@ -1,12 +1,27 @@
-using SGIAA.Domain.Agenda;
+﻿using SGIAA.Domain.Agenda;
 
 namespace SGIAA.Application.Contracts.Persistence;
 
-/// <summary>Contrato de escrita para a reorganização do calendário (substituição transacional de encontros futuros).</summary>
+/// <summary>Resultado da substituição dos encontros futuros de uma programação.</summary>
+public record ResultadoSubstituicaoEncontros(
+    int Atualizados,
+    int Criados,
+    int Removidos,
+    int CanceladosPreservados);
+
+/// <summary>Contrato de escrita para a reorganização do calendário.</summary>
 public interface IReorganizacaoRepository
 {
+    /// <summary>Encontros futuros ainda planejáveis (exclui realizados e cancelados).</summary>
     Task<IReadOnlyList<Encontro>> ObterFuturosAsync(int programacaoId, CancellationToken ct = default);
 
-    /// <summary>Remove os encontros futuros e adiciona os novos em uma única transação. Retorna a quantidade removida.</summary>
-    Task<int> SubstituirFuturosAsync(int programacaoId, IReadOnlyList<Encontro> novos, CancellationToken ct = default);
+    /// <summary>
+    /// Reposiciona os encontros planejáveis da programação conforme a nova grade, preservando
+    /// encontros realizados e cancelados (com seus históricos).
+    /// </summary>
+    Task<ResultadoSubstituicaoEncontros> SubstituirFuturosAsync(
+        int programacaoId,
+        IReadOnlyList<Encontro> novos,
+        int? usuarioId = null,
+        CancellationToken ct = default);
 }

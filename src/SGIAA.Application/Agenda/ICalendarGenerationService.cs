@@ -1,4 +1,4 @@
-using SGIAA.Application.Agenda.Dtos;
+﻿using SGIAA.Application.Agenda.Dtos;
 
 namespace SGIAA.Application.Agenda;
 
@@ -9,4 +9,6 @@ public interface ICalendarGenerationService
     Task<ConfirmacaoGeracaoResponse> ConfirmarGeracaoAsync(int programacaoId, CancellationToken ct = default);
 
     Task<PreviaRecalculoResponse> RecalcularPreviaAsync(int programacaoId, CancellationToken ct = default);
+
+    Task<PreviaRecalculoResponse> RecalcularPreviaAsync(int programacaoId, OpcoesRecalculo opcoes, CancellationToken ct = default);
 }

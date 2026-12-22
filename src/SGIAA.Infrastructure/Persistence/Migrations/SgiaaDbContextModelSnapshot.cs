@@ -319,6 +319,11 @@ namespace SGIAA.Infrastructure.Persistence.Migrations
                         .HasColumnType("int")
                         .HasColumnName("turma_id");
 
+                    b.Property<int>("Versao")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int")
+                        .HasColumnName("versao");
+
                     b.HasKey("Id")
                         .HasName("pk_programacao");
 
@@ -515,6 +520,39 @@ namespace SGIAA.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_feriado_recesso_data_inicio");
 
                     b.ToTable("feriado_recesso", (string)null);
+                });
+
+            modelBuilder.Entity("SGIAA.Domain.Common.RequisicaoIdempotente", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Chave")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)")
+                        .HasColumnName("chave");
+
+                    b.Property<DateTime>("CriadoEmUtc")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("criado_em_utc");
+
+                    b.Property<string>("Endpoint")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)")
+                        .HasColumnName("endpoint");
+
+                    b.HasKey("Id")
+                        .HasName("pk_idempotencia_requisicao");
+
+                    b.HasIndex("Endpoint", "Chave")
+                        .IsUnique()
+                        .HasDatabaseName("ix_idempotencia_requisicao_endpoint_chave");
+
+                    b.ToTable("idempotencia_requisicao", (string)null);
                 });
 
             modelBuilder.Entity("SGIAA.Domain.Comunicacao.EmailEnvio", b =>

@@ -30,6 +30,7 @@ public class ScheduleConflictValidator
         int disciplinaId,
         IReadOnlyList<IntervaloTempo> ocorrencias,
         int? programacaoIdParaIgnorar = null,
+        IReadOnlyCollection<int>? programacoesIgnoradas = null,
         CancellationToken ct = default)
     {
         var erros = new List<string>();
@@ -73,10 +74,7 @@ public class ScheduleConflictValidator
             var dataInicio = DateOnly.FromDateTime(ocorrencias.Min(o => o.Inicio));
             var dataFim = DateOnly.FromDateTime(ocorrencias.Max(o => o.Inicio));
             var existentes = await _query.ObterEncontrosInstrutorAsync(instrutorId, dataInicio, dataFim, ct);
-            if (programacaoIdParaIgnorar.HasValue)
-            {
-                existentes = existentes.Where(e => e.ProgramacaoId != programacaoIdParaIgnorar.Value).ToList();
-            }
+            existentes = FiltrarIgnoradas(existentes, programacaoIdParaIgnorar, programacoesIgnoradas);
 
             erros.AddRange(DetectarSobreposicao(existentes, ocorrencias, "Conflito de horário do instrutor"));
         }
@@ -89,6 +87,7 @@ public class ScheduleConflictValidator
         int turmaId,
         IReadOnlyList<IntervaloTempo> ocorrencias,
         int? programacaoIdParaIgnorar = null,
+        IReadOnlyCollection<int>? programacoesIgnoradas = null,
         CancellationToken ct = default)
     {
         var erros = new List<string>();
@@ -117,16 +116,22 @@ public class ScheduleConflictValidator
             var dataInicio = DateOnly.FromDateTime(ocorrencias.Min(o => o.Inicio));
             var dataFim = DateOnly.FromDateTime(ocorrencias.Max(o => o.Inicio));
             var existentes = await _query.ObterEncontrosAmbienteAsync(ambienteId, dataInicio, dataFim, ct);
-            if (programacaoIdParaIgnorar.HasValue)
-            {
-                existentes = existentes.Where(e => e.ProgramacaoId != programacaoIdParaIgnorar.Value).ToList();
-            }
+            existentes = FiltrarIgnoradas(existentes, programacaoIdParaIgnorar, programacoesIgnoradas);
 
             erros.AddRange(DetectarSobreposicao(existentes, ocorrencias, "Conflito de ocupação do ambiente"));
         }
 
         return erros;
     }
+
+    private static IReadOnlyList<Encontro> FiltrarIgnoradas(
+        IReadOnlyList<Encontro> existentes,
+        int? programacaoIdParaIgnorar,
+        IReadOnlyCollection<int>? programacoesIgnoradas)
+        => existentes
+            .Where(e => e.ProgramacaoId != programacaoIdParaIgnorar)
+            .Where(e => programacoesIgnoradas is null || !programacoesIgnoradas.Contains(e.ProgramacaoId))
+            .ToList();
 
     private static IEnumerable<string> DetectarSobreposicao(
         IReadOnlyList<Encontro> existentes,
