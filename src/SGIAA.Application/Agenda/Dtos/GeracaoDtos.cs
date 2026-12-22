@@ -32,4 +32,5 @@ public record PreviaRecalculoResponse(
     int EncontrosCanceladosPreservados = 0,
     DateOnly? NovaDataInicial = null,
     DateOnly? NovaDataFinal = null,
-    DateOnly? UltimaDataOcupada = null);
+    DateOnly? UltimaDataOcupada = null,
+    int EncontrosFixadosPreservados = 0);

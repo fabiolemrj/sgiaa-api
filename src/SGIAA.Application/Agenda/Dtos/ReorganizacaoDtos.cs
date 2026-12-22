@@ -11,7 +11,8 @@ public record PreviaReorganizacaoProgramacao(
     DateOnly DataInicial,
     DateOnly DataFinal,
     List<string> Avisos,
-    List<string> Erros);
+    List<string> Erros,
+    int EncontrosFixadosPreservados = 0);
 
 public record PreviaReorganizacaoResponse(
     bool Completa,
@@ -25,7 +26,8 @@ public record ReorganizacaoProgramacaoResultado(
     int EncontrosCriados,
     int EncontrosCanceladosPreservados,
     DateOnly DataInicial,
-    DateOnly DataFinal);
+    DateOnly DataFinal,
+    int EncontrosFixadosPreservados = 0);
 
 public record ResultadoReorganizacaoCadeia(List<ReorganizacaoProgramacaoResultado> Programacoes);
 

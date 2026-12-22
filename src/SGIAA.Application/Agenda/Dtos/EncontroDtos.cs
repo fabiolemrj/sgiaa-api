@@ -30,7 +30,8 @@ public record EncontroResponse(
     int DuracaoMinutos,
     int? InstrutorId,
     int? AmbienteId,
-    SituacaoEncontro Situacao)
+    SituacaoEncontro Situacao,
+    bool Fixo = false)
 {
     public static EncontroResponse De(Encontro encontro) => new(
         encontro.Id,
@@ -41,7 +42,8 @@ public record EncontroResponse(
         encontro.DuracaoMinutos,
         encontro.InstrutorId,
         encontro.AmbienteId,
-        encontro.Situacao);
+        encontro.Situacao,
+        encontro.Fixo);
 }
 
 public record EncontroHistoricoResponse(

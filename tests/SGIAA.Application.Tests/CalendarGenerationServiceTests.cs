@@ -437,4 +437,64 @@ public class CalendarGenerationServiceTests
 
         Assert.Contains(resultado.Erros, e => e.Contains("deve iniciar"));
     }
+
+    [Fact]
+    public async Task RecalcularPrevia_EncontroFixo_PreservaDataFixaERecalculaDemais()
+    {
+        var programacoes = new FakeProgramacaoRepository();
+        var encontros = new FakeEncontroRepository();
+        var query = new FakeCalendarioQueryRepository { Disciplina = CriarDisciplina(10, 3, 60) };
+        var programacao = new Programacao(
+            1, 1, 10, 1, null, null,
+            new DateOnly(2026, 12, 14), new DateOnly(2027, 1, 31),
+            [DiaSemana.Segunda, DiaSemana.Quarta],
+            new TimeOnly(19, 0), new TimeOnly(20, 0));
+        SetId(programacao, 1);
+        programacoes.Adicionar(programacao);
+
+        encontros.AdicionarExistente(new Encontro(1, new DateOnly(2026, 12, 14), new TimeOnly(19, 0), new TimeOnly(20, 0), 60));
+        var fixado = new Encontro(1, new DateOnly(2026, 12, 14), new TimeOnly(19, 0), new TimeOnly(20, 0), 60);
+        fixado.Fixar();
+        encontros.AdicionarExistente(fixado);
+        encontros.AdicionarExistente(new Encontro(1, new DateOnly(2026, 12, 21), new TimeOnly(19, 0), new TimeOnly(20, 0), 60));
+
+        var servico = new CalendarGenerationService(programacoes, encontros, query, new ScheduleConflictValidator(query));
+
+        var resultado = await servico.RecalcularPreviaAsync(1);
+
+        Assert.Equal(1, resultado.EncontrosFixadosPreservados);
+        Assert.Equal(2, resultado.EncontrosFuturosSubstituidos);
+        Assert.Equal(
+            [new DateOnly(2026, 12, 16), new DateOnly(2026, 12, 21)],
+            resultado.EncontrosFuturos.Select(e => e.Data).ToArray());
+        Assert.Equal(new DateOnly(2026, 12, 21), resultado.UltimaDataOcupada);
+    }
+
+    [Fact]
+    public async Task RecalcularPrevia_DoisEncontrosFixadosSobrepostos_RetornaErro()
+    {
+        var programacoes = new FakeProgramacaoRepository();
+        var encontros = new FakeEncontroRepository();
+        var query = new FakeCalendarioQueryRepository { Disciplina = CriarDisciplina(10, 3, 60) };
+        var programacao = new Programacao(
+            1, 1, 10, 1, null, null,
+            new DateOnly(2026, 12, 14), new DateOnly(2027, 1, 31),
+            [DiaSemana.Segunda, DiaSemana.Quarta],
+            new TimeOnly(19, 0), new TimeOnly(20, 0));
+        SetId(programacao, 1);
+        programacoes.Adicionar(programacao);
+
+        var primeiro = new Encontro(1, new DateOnly(2026, 12, 14), new TimeOnly(19, 0), new TimeOnly(20, 0), 60);
+        primeiro.Fixar();
+        encontros.AdicionarExistente(primeiro);
+        var segundo = new Encontro(1, new DateOnly(2026, 12, 14), new TimeOnly(19, 0), new TimeOnly(20, 0), 60);
+        segundo.Fixar();
+        encontros.AdicionarExistente(segundo);
+
+        var servico = new CalendarGenerationService(programacoes, encontros, query, new ScheduleConflictValidator(query));
+
+        var resultado = await servico.RecalcularPreviaAsync(1);
+
+        Assert.Contains(resultado.Erros, e => e.Contains("se sobrep"));
+    }
 }

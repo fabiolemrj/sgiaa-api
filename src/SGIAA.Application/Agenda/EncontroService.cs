@@ -10,6 +10,7 @@ namespace SGIAA.Application.Agenda;
 public class EncontroService : IEncontroService
 {
     private const string EndpointSituacao = "encontros/situacao";
+    private const string EndpointRemanejar = "encontros/remanejar";
 
     private readonly IRepository<Encontro> _encontros;
     private readonly IRepository<EncontroHistorico> _historicos;
@@ -80,7 +81,11 @@ public class EncontroService : IEncontroService
         return EncontroResponse.De(encontro);
     }
 
-    public async Task RemanejarAsync(int id, AtualizarEncontroRequest request, CancellationToken ct = default)
+    public async Task RemanejarAsync(
+        int id,
+        AtualizarEncontroRequest request,
+        string? chaveIdempotencia = null,
+        CancellationToken ct = default)
     {
         var encontro = await _encontros.ObterPorIdAsync(id, ct)
             ?? throw new NaoEncontradoException("Encontro");
@@ -92,12 +97,44 @@ public class EncontroService : IEncontroService
             await _conflito.ValidarAlocacaoInstrutorAsync(instrutorId, programacao.DisciplinaId, ct);
         }
 
-        encontro.Remanejar(request.Data, request.HoraInicio, request.HoraFim);
-        encontro.TrocarInstrutor(request.InstrutorId);
-        encontro.TrocarAmbiente(request.AmbienteId);
-        encontro.RegistrarHistorico("Encontro remanejado (data/horário/recursos).", OrigemOperacao.Web, _usuarioContexto.UsuarioId);
+        var mudouHorario = encontro.Data != request.Data
+            || encontro.HoraInicio != request.HoraInicio
+            || encontro.HoraFim != request.HoraFim;
 
-        await _encontros.SalvarAsync(ct);
+        if (!mudouHorario)
+        {
+            encontro.TrocarInstrutor(request.InstrutorId);
+            encontro.TrocarAmbiente(request.AmbienteId);
+            encontro.RegistrarHistorico("Encontro remanejado (data/horário/recursos).", OrigemOperacao.Web, _usuarioContexto.UsuarioId);
+            await _encontros.SalvarAsync(ct);
+            return;
+        }
+
+        await _uow.ExecutarEmTransacaoAsync(async () =>
+        {
+            if (!string.IsNullOrWhiteSpace(chaveIdempotencia)
+                && !await _idempotencia.RegistrarAsync(chaveIdempotencia, EndpointRemanejar, ct))
+            {
+                throw new ConflitoException("Requisição já processada para esta chave de idempotência.");
+            }
+
+            encontro.Remanejar(request.Data, request.HoraInicio, request.HoraFim);
+            encontro.TrocarInstrutor(request.InstrutorId);
+            encontro.TrocarAmbiente(request.AmbienteId);
+            // O encontro escolhido manualmente fica fixo; o restante da disciplina e as
+            // disciplinas subsequentes são reorganizados a partir dele.
+            encontro.Fixar();
+            encontro.RegistrarHistorico(
+                "Encontro remanejado manualmente (data/horário fixados).",
+                OrigemOperacao.Web,
+                _usuarioContexto.UsuarioId);
+            await _encontros.SalvarAsync(ct);
+
+            await _reorganizacao.ReorganizarCadeiaAsync(
+                encontro.ProgramacaoId,
+                reporCargaCancelada: false,
+                ct);
+        }, ct);
     }
 
     public async Task AlterarSituacaoAsync(

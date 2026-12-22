@@ -188,6 +188,10 @@ namespace SGIAA.Infrastructure.Persistence.Migrations
                         .HasColumnType("int")
                         .HasColumnName("duracao_minutos");
 
+                    b.Property<bool>("Fixo")
+                        .HasColumnType("tinyint(1)")
+                        .HasColumnName("fixo");
+
                     b.Property<TimeSpan>("HoraFim")
                         .HasColumnType("time")
                         .HasColumnName("hora_fim");

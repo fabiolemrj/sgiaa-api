@@ -7,7 +7,8 @@ public record ResultadoSubstituicaoEncontros(
     int Atualizados,
     int Criados,
     int Removidos,
-    int CanceladosPreservados);
+    int CanceladosPreservados,
+    int FixadosPreservados = 0);
 
 /// <summary>Contrato de escrita para a reorganização do calendário.</summary>
 public interface IReorganizacaoRepository

@@ -362,4 +362,74 @@ public class ReorganizacaoIntegracaoTests : IClassFixture<SgiaaApiFactory>, IDis
         programacaoAntiga.MarcarReorganizada();
         await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => dbAntigo.SaveChangesAsync());
     }
+
+    [Fact]
+    public async Task RemanejarEncontro_FixaDataERemanjaDisciplinasPosteriores()
+    {
+        using var client = await CriarClienteAdminAsync();
+        var e = await CriarEstruturaAsync(client, "C8");
+        var progA = await CriarProgramacaoAsync(client, e, e.DisciplinaAId, new DateOnly(2027, 4, 6));
+        await ConfirmarGeracaoAsync(client, progA);
+        var progB = await CriarProgramacaoAsync(client, e, e.DisciplinaBId, new DateOnly(2027, 4, 15));
+        await ConfirmarGeracaoAsync(client, progB);
+
+        var encontrosA = await EncontrosDoBancoAsync(progA);
+        var ultimoA = encontrosA[^1];
+        Assert.Equal(new DateOnly(2027, 4, 13), ultimoA.Data);
+
+        // Move o último encontro da disciplina A para 20/04, invadindo o período da disciplina B.
+        var remanejar = await client.PutAsJsonAsync(
+            $"/api/v1/encontros/{ultimoA.Id}",
+            new AtualizarEncontroRequest(
+                new DateOnly(2027, 4, 20),
+                new TimeOnly(19, 0),
+                new TimeOnly(22, 0)));
+        Assert.Equal(HttpStatusCode.NoContent, remanejar.StatusCode);
+
+        var encontrosADepois = await EncontrosDoBancoAsync(progA);
+        Assert.Equal(
+            [new DateOnly(2027, 4, 6), new DateOnly(2027, 4, 8), new DateOnly(2027, 4, 20)],
+            encontrosADepois.Select(x => x.Data).ToArray());
+        var fixado = Assert.Single(encontrosADepois, x => x.Fixo);
+        Assert.Equal(ultimoA.Id, fixado.Id);
+        Assert.Equal(new DateOnly(2027, 4, 20), fixado.Data);
+
+        var encontrosBDepois = await EncontrosDoBancoAsync(progB);
+        Assert.Equal(
+            [new DateOnly(2027, 4, 22), new DateOnly(2027, 4, 27), new DateOnly(2027, 4, 29)],
+            encontrosBDepois.Select(x => x.Data).ToArray());
+    }
+
+    [Fact]
+    public async Task RemanejarEncontroSobreOutroEncontro_RemanejaEncontroConflitante()
+    {
+        using var client = await CriarClienteAdminAsync();
+        var e = await CriarEstruturaAsync(client, "C9");
+        var progA = await CriarProgramacaoAsync(client, e, e.DisciplinaAId, new DateOnly(2027, 6, 1));
+        await ConfirmarGeracaoAsync(client, progA);
+
+        var encontrosA = await EncontrosDoBancoAsync(progA);
+        Assert.Equal(
+            [new DateOnly(2027, 6, 1), new DateOnly(2027, 6, 3), new DateOnly(2027, 6, 8)],
+            encontrosA.Select(x => x.Data).ToArray());
+
+        // Move o primeiro encontro para o mesmo horário do segundo (03/06).
+        var remanejar = await client.PutAsJsonAsync(
+            $"/api/v1/encontros/{encontrosA[0].Id}",
+            new AtualizarEncontroRequest(
+                new DateOnly(2027, 6, 3),
+                new TimeOnly(19, 0),
+                new TimeOnly(22, 0)));
+        Assert.Equal(HttpStatusCode.NoContent, remanejar.StatusCode);
+
+        var encontrosDepois = await EncontrosDoBancoAsync(progA);
+        Assert.Equal(3, encontrosDepois.Count);
+        Assert.Equal(
+            [new DateOnly(2027, 6, 1), new DateOnly(2027, 6, 3), new DateOnly(2027, 6, 8)],
+            encontrosDepois.Select(x => x.Data).ToArray());
+        var fixado = Assert.Single(encontrosDepois, x => x.Fixo);
+        Assert.Equal(encontrosA[0].Id, fixado.Id);
+        Assert.Equal(new DateOnly(2027, 6, 3), fixado.Data);
+        Assert.Equal(3, encontrosDepois.Select(x => (x.Data, x.HoraInicio)).Distinct().Count());
+    }
 }

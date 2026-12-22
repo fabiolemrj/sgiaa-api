@@ -17,7 +17,8 @@ public class ReorganizacaoRepository : IReorganizacaoRepository
             .AsNoTracking()
             .Where(e => e.ProgramacaoId == programacaoId
                         && e.Situacao != SituacaoEncontro.Realizada
-                        && e.Situacao != SituacaoEncontro.Cancelada)
+                        && e.Situacao != SituacaoEncontro.Cancelada
+                        && !e.Fixo)
             .ToListAsync(ct);
 
         // Ordenação em memória: o provedor SQLite não ordena por TimeSpan (TimeOnly).
@@ -36,13 +37,20 @@ public class ReorganizacaoRepository : IReorganizacaoRepository
             .Include(e => e.Historico)
             .Where(e => e.ProgramacaoId == programacaoId
                         && e.Situacao != SituacaoEncontro.Realizada
-                        && e.Situacao != SituacaoEncontro.Cancelada)
+                        && e.Situacao != SituacaoEncontro.Cancelada
+                        && !e.Fixo)
             .ToList()
             .OrderBy(e => e.Data).ThenBy(e => e.HoraInicio).ThenBy(e => e.Id)
             .ToList();
 
         var canceladosPreservados = await _db.Encontros
             .CountAsync(e => e.ProgramacaoId == programacaoId && e.Situacao == SituacaoEncontro.Cancelada, ct);
+
+        var fixadosPreservados = await _db.Encontros
+            .CountAsync(e => e.ProgramacaoId == programacaoId
+                             && e.Situacao != SituacaoEncontro.Realizada
+                             && e.Situacao != SituacaoEncontro.Cancelada
+                             && e.Fixo, ct);
 
         var novosOrdenados = novos.OrderBy(n => n.Data).ThenBy(n => n.HoraInicio).ToList();
 
@@ -101,6 +109,6 @@ public class ReorganizacaoRepository : IReorganizacaoRepository
 
         await _db.SaveChangesAsync(ct);
 
-        return new ResultadoSubstituicaoEncontros(atualizados, criados, removidos, canceladosPreservados);
+        return new ResultadoSubstituicaoEncontros(atualizados, criados, removidos, canceladosPreservados, fixadosPreservados);
     }
 }

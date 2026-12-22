@@ -17,6 +17,9 @@ public class Encontro : BaseEntity
     public int? AmbienteId { get; private set; }
     public SituacaoEncontro Situacao { get; private set; }
 
+    /// <summary>Encontro remanejado manualmente: a data fica fixa e não é recalculada pela reorganização.</summary>
+    public bool Fixo { get; private set; }
+
     public Programacao Programacao { get; private set; } = null!;
     public Instrutor? Instrutor { get; private set; }
     public Ambiente? Ambiente { get; private set; }
@@ -57,6 +60,8 @@ public class Encontro : BaseEntity
     }
 
     public void TrocarInstrutor(int? instrutorId) => InstrutorId = instrutorId;
+
+    public void Fixar() => Fixo = true;
 
     public void TrocarAmbiente(int? ambienteId) => AmbienteId = ambienteId;
 

@@ -62,7 +62,8 @@ public class CalendarReorganizationService : ICalendarReorganizationService
                 plano.Previa.NovaDataInicial ?? plano.Programacao.DataInicial,
                 plano.Previa.NovaDataFinal ?? plano.Programacao.DataFinal,
                 plano.Previa.Avisos,
-                plano.Previa.Erros))
+                plano.Previa.Erros,
+                plano.Previa.EncontrosFixadosPreservados))
             .ToList();
 
         var erros = programacoes.SelectMany(p => p.Erros).Distinct().ToList();
@@ -144,7 +145,7 @@ public class CalendarReorganizationService : ICalendarReorganizationService
                     usuarioId: _usuarioContexto.UsuarioId,
                     entidade: "Programacao",
                     registroId: programacao.Id.ToString(),
-                    valoresNovos: $"encontrosReorganizados={reorganizados}; encontrosCriados={substituicao.Criados}; encontrosCanceladosPreservados={substituicao.CanceladosPreservados}; periodo={programacao.DataInicial:yyyy-MM-dd} a {programacao.DataFinal:yyyy-MM-dd}",
+                    valoresNovos: $"encontrosReorganizados={reorganizados}; encontrosCriados={substituicao.Criados}; encontrosCanceladosPreservados={substituicao.CanceladosPreservados}; encontrosFixadosPreservados={plano.Previa.EncontrosFixadosPreservados}; periodo={programacao.DataInicial:yyyy-MM-dd} a {programacao.DataFinal:yyyy-MM-dd}",
                     resultado: "Sucesso"), ct);
 
                 resultados.Add(new ReorganizacaoProgramacaoResultado(
@@ -154,7 +155,8 @@ public class CalendarReorganizationService : ICalendarReorganizationService
                     substituicao.Criados,
                     substituicao.CanceladosPreservados,
                     programacao.DataInicial,
-                    programacao.DataFinal));
+                    programacao.DataFinal,
+                    plano.Previa.EncontrosFixadosPreservados));
             }
 
             return new ResultadoReorganizacaoCadeia(resultados);
@@ -185,7 +187,8 @@ public class CalendarReorganizationService : ICalendarReorganizationService
             var previa = await _geracao.RecalcularPreviaAsync(programacao.Id, opcoes, ct);
             var existentes = previa.EncontrosRealizadosPreservados
                 + previa.EncontrosFuturosSubstituidos
-                + previa.EncontrosCanceladosPreservados;
+                + previa.EncontrosCanceladosPreservados
+                + previa.EncontrosFixadosPreservados;
 
             if (existentes == 0)
             {

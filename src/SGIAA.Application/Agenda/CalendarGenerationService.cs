@@ -103,8 +103,15 @@ public class CalendarGenerationService : ICalendarGenerationService
         var existentes = await _encontros.ListarAsync(e => e.ProgramacaoId == programacaoId, ct);
         var realizados = existentes.Where(e => e.Situacao == SituacaoEncontro.Realizada).ToList();
         var cancelados = existentes.Where(e => e.Situacao == SituacaoEncontro.Cancelada).ToList();
+        var fixados = existentes
+            .Where(e => e.Situacao != SituacaoEncontro.Realizada
+                        && e.Situacao != SituacaoEncontro.Cancelada
+                        && e.Fixo)
+            .ToList();
         var planejaveis = existentes
-            .Where(e => e.Situacao != SituacaoEncontro.Realizada && e.Situacao != SituacaoEncontro.Cancelada)
+            .Where(e => e.Situacao != SituacaoEncontro.Realizada
+                        && e.Situacao != SituacaoEncontro.Cancelada
+                        && !e.Fixo)
             .ToList();
 
         var avisos = new List<string>();
@@ -113,17 +120,39 @@ public class CalendarGenerationService : ICalendarGenerationService
         var cargaHorariaTotalMinutos = disciplina.CargaHoraria * 60;
         var cargaRealizadaMinutos = realizados.Sum(e => e.DuracaoMinutos);
         var cargaCanceladaMinutos = cancelados.Sum(e => e.DuracaoMinutos);
+        var cargaFixadaMinutos = fixados.Sum(e => e.DuracaoMinutos);
         var cargaAlvoMinutos = cargaHorariaTotalMinutos - cargaRealizadaMinutos
-            - (opcoes.ReporCargaCancelada ? 0 : cargaCanceladaMinutos);
+            - (opcoes.ReporCargaCancelada ? 0 : cargaCanceladaMinutos)
+            - cargaFixadaMinutos;
 
         var ultimaRealizada = realizados.Count > 0 ? realizados.Max(e => e.Data) : (DateOnly?)null;
 
+        if (opcoes.DataInicioMinima is { } inicioMinimoCadeia)
+        {
+            erros.AddRange(ValidarFixadosNaCadeia(fixados, inicioMinimoCadeia));
+        }
+
+        erros.AddRange(ValidarSobreposicaoAncoras(fixados, realizados));
+
         if (cargaAlvoMinutos <= 0)
         {
-            avisos.Add("A carga horária da disciplina já foi cumprida pelos encontros realizados e cancelados.");
+            avisos.Add("A carga horária da disciplina já foi cumprida pelos encontros realizados, fixados e cancelados.");
+            var primeiraCumprida = PrimeiraData(
+                realizados.Select(e => e.Data), fixados.Select(e => e.Data));
+            var ultimaCumprida = UltimaData(
+                realizados.Select(e => e.Data), fixados.Select(e => e.Data));
+
             return new PreviaRecalculoResponse(
                 true, [], realizados.Count, planejaveis.Count, avisos, erros,
-                cancelados.Count, programacao.DataInicial, programacao.DataFinal, ultimaRealizada);
+                cancelados.Count,
+                primeiraCumprida.HasValue && primeiraCumprida.Value < programacao.DataInicial
+                    ? primeiraCumprida.Value
+                    : programacao.DataInicial,
+                ultimaCumprida.HasValue && ultimaCumprida.Value > programacao.DataFinal
+                    ? ultimaCumprida.Value
+                    : programacao.DataFinal,
+                ultimaCumprida,
+                fixados.Count);
         }
 
         if (programacao.DiasSemana.Count == 0)
@@ -131,7 +160,7 @@ public class CalendarGenerationService : ICalendarGenerationService
             erros.Add("A programação não possui dias da semana configurados.");
             return new PreviaRecalculoResponse(
                 false, [], realizados.Count, planejaveis.Count, avisos, erros,
-                cancelados.Count, programacao.DataInicial, programacao.DataFinal, ultimaRealizada);
+                cancelados.Count, programacao.DataInicial, programacao.DataFinal, ultimaRealizada, fixados.Count);
         }
 
         var duracoes = WorkloadCalculator.CalcularDuracaoEncontrosPorMinutos(cargaAlvoMinutos, duracao);
@@ -156,6 +185,12 @@ public class CalendarGenerationService : ICalendarGenerationService
         {
             // Datas de encontros cancelados permanecem ocupadas pelo registro do cancelamento.
             bloqueados.Add(cancelado.Data);
+        }
+
+        foreach (var fixado in fixados)
+        {
+            // Datas de encontros fixados manualmente não são reutilizadas pelo recálculo.
+            bloqueados.Add(fixado.Data);
         }
 
         var diasSelecionados = programacao.DiasSemana.ToHashSet();
@@ -207,28 +242,74 @@ public class CalendarGenerationService : ICalendarGenerationService
                 ct));
         }
 
-        var primeiraOcupada = itens.Count > 0
-            ? itens[0].Data
-            : realizados.Count > 0 ? realizados.Min(e => e.Data) : (DateOnly?)null;
+        var datasFixadas = fixados.Select(e => e.Data).ToList();
+        var datasRealizadas = realizados.Select(e => e.Data).ToList();
+        var datasGeradas = itens.Select(i => i.Data).ToList();
+
+        var primeiraOcupada = PrimeiraData(datasGeradas, datasFixadas, datasRealizadas);
         erros.AddRange(await ValidarSequenciaAsync(programacao, primeiraOcupada, opcoes.ProgramacoesIgnoradas, ct));
 
-        var ultimaAgenda = itens.Count > 0 ? itens[^1].Data : (DateOnly?)null;
+        var ultimaOcupada = UltimaData(datasGeradas, datasFixadas, datasRealizadas);
         var novaDataInicial = primeiraOcupada.HasValue && primeiraOcupada.Value < programacao.DataInicial
             ? primeiraOcupada.Value
             : programacao.DataInicial;
-        var novaDataFinal = ultimaAgenda.HasValue && ultimaAgenda.Value > programacao.DataFinal
-            ? ultimaAgenda.Value
+        var novaDataFinal = ultimaOcupada.HasValue && ultimaOcupada.Value > programacao.DataFinal
+            ? ultimaOcupada.Value
             : programacao.DataFinal;
-
-        DateOnly? ultimaOcupada = ultimaAgenda;
-        if (ultimaRealizada.HasValue && (ultimaOcupada is null || ultimaRealizada.Value > ultimaOcupada.Value))
-        {
-            ultimaOcupada = ultimaRealizada;
-        }
 
         return new PreviaRecalculoResponse(
             completa, itens, realizados.Count, planejaveis.Count, avisos, erros,
-            cancelados.Count, novaDataInicial, novaDataFinal, ultimaOcupada);
+            cancelados.Count, novaDataInicial, novaDataFinal, ultimaOcupada, fixados.Count);
+    }
+
+    private static DateOnly? PrimeiraData(params IEnumerable<DateOnly>[] listas)
+    {
+        var todas = listas.SelectMany(l => l).ToList();
+        return todas.Count > 0 ? todas.Min() : null;
+    }
+
+    private static DateOnly? UltimaData(params IEnumerable<DateOnly>[] listas)
+    {
+        var todas = listas.SelectMany(l => l).ToList();
+        return todas.Count > 0 ? todas.Max() : null;
+    }
+
+    private static List<string> ValidarFixadosNaCadeia(IReadOnlyList<Encontro> fixados, DateOnly dataInicioMinima)
+    {
+        var erros = new List<string>();
+        var limiteAnterior = dataInicioMinima.AddDays(-1);
+
+        foreach (var fixado in fixados.Where(f => f.Data < dataInicioMinima).OrderBy(f => f.Data))
+        {
+            erros.Add(
+                $"Encontro fixado em {fixado.Data:dd/MM/yyyy} ocorre antes do término previsto da disciplina anterior ({limiteAnterior:dd/MM/yyyy}).");
+        }
+
+        return erros;
+    }
+
+    private static List<string> ValidarSobreposicaoAncoras(
+        IReadOnlyList<Encontro> fixados,
+        IReadOnlyList<Encontro> realizados)
+    {
+        var erros = new List<string>();
+        var ancoras = fixados.Concat(realizados).OrderBy(e => e.Data).ThenBy(e => e.HoraInicio).ToList();
+
+        for (var i = 0; i < ancoras.Count; i++)
+        {
+            for (var j = i + 1; j < ancoras.Count; j++)
+            {
+                var primeiro = IntervaloTempo.De(ancoras[i].Data, ancoras[i].HoraInicio, ancoras[i].HoraFim);
+                var segundo = IntervaloTempo.De(ancoras[j].Data, ancoras[j].HoraInicio, ancoras[j].HoraFim);
+                if (primeiro.Sobrepoe(segundo))
+                {
+                    erros.Add(
+                        $"Encontro fixado em {ancoras[j].Data:dd/MM/yyyy} {ancoras[j].HoraInicio:HH\\:mm} se sobrepõe a outro encontro da mesma programação.");
+                }
+            }
+        }
+
+        return erros;
     }
 
     private async Task<Programacao> ObterProgramacaoAsync(int programacaoId, CancellationToken ct)

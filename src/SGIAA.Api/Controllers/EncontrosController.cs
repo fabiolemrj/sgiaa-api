@@ -36,7 +36,8 @@ public class EncontrosController : ControllerBase
     [HttpPut("{id:int}")]
     public async Task<IActionResult> Remanejar(int id, [FromBody] AtualizarEncontroRequest request, CancellationToken ct)
     {
-        await _encontros.RemanejarAsync(id, request, ct);
+        var chaveIdempotencia = Request.Headers["Idempotency-Key"].FirstOrDefault();
+        await _encontros.RemanejarAsync(id, request, chaveIdempotencia, ct);
         return NoContent();
     }
 
