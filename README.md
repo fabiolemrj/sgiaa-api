@@ -78,6 +78,15 @@ A sublista de ocorrências é exposta em `/api/v1/turmas/{turmaId}/ocorrencias`:
 - Turmas canceladas permitem apenas consulta; inclusão, alteração e remoção são auditadas no módulo `Turmas`.
 - A migration `Fase9TurmaOcorrencias` cria a tabela `turma_ocorrencia` e o índice `(turma_id, data_ocorrencia, id)`.
 
+## Agenda: reorganização em cadeia, cancelamento e remanejamento
+
+- `POST /api/v1/agenda/reorganizacoes/previa|confirmar?programacaoId=` reorganiza a programação e **todas as disciplinas subsequentes da mesma turma** (ordem da `DisciplinaSequencia`) em uma única transação (`IUnitOfWork`: `BeginTransaction`/`Commit`/`Rollback`), incluindo a auditoria. Encontros realizados, cancelados e fixos são preservados.
+- `POST /api/v1/encontros/{id}/situacao` com `Cancelada` cancela e reorganiza a cadeia na mesma transação: cancelamento intermediário repõe a carga; cancelamento do último encontro ativo reduz o período e antecipa as disciplinas seguintes.
+- `PUT /api/v1/encontros/{id}` (remanejar): alterar data/horário marca o encontro como **fixo** (`encontro.fixo`) e reorganiza a cadeia; encontros conflitantes são remanejados automaticamente.
+- Geração/recálculo validam a sequência curricular (disciplina não pode iniciar antes do término previsto da anterior).
+- Concorrência otimista por `programacao.versao` (409) e idempotência por `Idempotency-Key` (`idempotencia_requisicao`, 409 em repetição).
+- Migrations: `Fase10ReorganizacaoCadeia` (`programacao.versao`, `idempotencia_requisicao`) e `Fase11EncontroFixo` (`encontro.fixo`).
+
 ## Docker
 
 O `Dockerfile` está na raiz da solution e é o único Dockerfile do backend:
