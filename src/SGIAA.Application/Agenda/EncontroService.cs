@@ -13,17 +13,20 @@ public class EncontroService : IEncontroService
     private readonly IRepository<EncontroHistorico> _historicos;
     private readonly IRepository<Programacao> _programacoes;
     private readonly IUsuarioContextoService _usuarioContexto;
+    private readonly ScheduleConflictValidator _conflito;
 
     public EncontroService(
         IRepository<Encontro> encontros,
         IRepository<EncontroHistorico> historicos,
         IRepository<Programacao> programacoes,
-        IUsuarioContextoService usuarioContexto)
+        IUsuarioContextoService usuarioContexto,
+        ScheduleConflictValidator conflito)
     {
         _encontros = encontros;
         _historicos = historicos;
         _programacoes = programacoes;
         _usuarioContexto = usuarioContexto;
+        _conflito = conflito;
     }
 
     public async Task<IReadOnlyList<EncontroResponse>> ListarAsync(int? programacaoId = null, CancellationToken ct = default)
@@ -45,8 +48,13 @@ public class EncontroService : IEncontroService
 
     public async Task<EncontroResponse> CriarAsync(CriarEncontroRequest request, CancellationToken ct = default)
     {
-        _ = await _programacoes.ObterPorIdAsync(request.ProgramacaoId, ct)
+        var programacao = await _programacoes.ObterPorIdAsync(request.ProgramacaoId, ct)
             ?? throw new NaoEncontradoException("Programação");
+
+        if (request.InstrutorId is { } instrutorId)
+        {
+            await _conflito.ValidarAlocacaoInstrutorAsync(instrutorId, programacao.DisciplinaId, ct);
+        }
 
         var encontro = new Encontro(
             request.ProgramacaoId,
@@ -65,6 +73,13 @@ public class EncontroService : IEncontroService
     {
         var encontro = await _encontros.ObterPorIdAsync(id, ct)
             ?? throw new NaoEncontradoException("Encontro");
+
+        if (request.InstrutorId is { } instrutorId && instrutorId != encontro.InstrutorId)
+        {
+            var programacao = await _programacoes.ObterPorIdAsync(encontro.ProgramacaoId, ct)
+                ?? throw new NaoEncontradoException("Programação");
+            await _conflito.ValidarAlocacaoInstrutorAsync(instrutorId, programacao.DisciplinaId, ct);
+        }
 
         encontro.Remanejar(request.Data, request.HoraInicio, request.HoraFim);
         encontro.TrocarInstrutor(request.InstrutorId);

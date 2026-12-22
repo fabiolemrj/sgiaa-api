@@ -8,6 +8,8 @@ public interface IInstrutorService
 
     Task<IReadOnlyList<InstrutorResponse>> ListarAsync(CancellationToken ct = default);
 
+    Task<IReadOnlyList<InstrutorResponse>> ListarAptosPorDisciplinaAsync(int disciplinaId, CancellationToken ct = default);
+
     Task<InstrutorResponse> CriarAsync(CriarInstrutorRequest request, CancellationToken ct = default);
 
     Task AtualizarAsync(int id, AtualizarInstrutorRequest request, CancellationToken ct = default);

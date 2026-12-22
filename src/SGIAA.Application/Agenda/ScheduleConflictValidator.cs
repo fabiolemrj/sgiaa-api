@@ -1,4 +1,5 @@
 using SGIAA.Application.Contracts.Persistence;
+using SGIAA.Application.Exceptions;
 using SGIAA.Domain.Agenda;
 using SGIAA.Domain.Enums;
 
@@ -10,6 +11,19 @@ public class ScheduleConflictValidator
     private readonly ICalendarioQueryRepository _query;
 
     public ScheduleConflictValidator(ICalendarioQueryRepository query) => _query = query;
+
+    /// <summary>Garante que o instrutor existe, está ativo e possui aptidão Apto para a disciplina.</summary>
+    public async Task ValidarAlocacaoInstrutorAsync(
+        int instrutorId,
+        int disciplinaId,
+        CancellationToken ct = default)
+    {
+        var erros = await ValidarInstrutorAsync(instrutorId, disciplinaId, [], ct: ct);
+        if (erros.Count > 0)
+        {
+            throw new ValidacaoException(string.Join(" ", erros));
+        }
+    }
 
     public async Task<IReadOnlyList<string>> ValidarInstrutorAsync(
         int instrutorId,

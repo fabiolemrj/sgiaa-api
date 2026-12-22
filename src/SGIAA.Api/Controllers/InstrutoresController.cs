@@ -20,6 +20,10 @@ public class InstrutoresController : ControllerBase
     public async Task<IActionResult> Listar(CancellationToken ct)
         => Ok(await _instrutores.ListarAsync(ct));
 
+    [HttpGet("aptos")]
+    public async Task<IActionResult> ListarAptos([FromQuery] int disciplinaId, CancellationToken ct)
+        => Ok(await _instrutores.ListarAptosPorDisciplinaAsync(disciplinaId, ct));
+
     [HttpGet("{id:int}")]
     public async Task<IActionResult> ObterPorId(int id, CancellationToken ct)
     {

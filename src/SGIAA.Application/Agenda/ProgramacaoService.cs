@@ -8,8 +8,15 @@ namespace SGIAA.Application.Agenda;
 public class ProgramacaoService : IProgramacaoService
 {
     private readonly IRepository<Programacao> _programacoes;
+    private readonly ScheduleConflictValidator _conflito;
 
-    public ProgramacaoService(IRepository<Programacao> programacoes) => _programacoes = programacoes;
+    public ProgramacaoService(
+        IRepository<Programacao> programacoes,
+        ScheduleConflictValidator conflito)
+    {
+        _programacoes = programacoes;
+        _conflito = conflito;
+    }
 
     public async Task<IReadOnlyList<ProgramacaoResponse>> ListarAsync(int? turmaId = null, CancellationToken ct = default)
     {
@@ -28,6 +35,11 @@ public class ProgramacaoService : IProgramacaoService
 
     public async Task<ProgramacaoResponse> CriarAsync(CriarProgramacaoRequest request, CancellationToken ct = default)
     {
+        if (request.InstrutorId is { } instrutorId)
+        {
+            await _conflito.ValidarAlocacaoInstrutorAsync(instrutorId, request.DisciplinaId, ct);
+        }
+
         var programacao = new Programacao(
             request.CursoId,
             request.ModuloId,
@@ -49,6 +61,11 @@ public class ProgramacaoService : IProgramacaoService
     {
         var programacao = await _programacoes.ObterPorIdAsync(id, ct)
             ?? throw new NaoEncontradoException("Programação");
+
+        if (request.InstrutorId is { } instrutorId && instrutorId != programacao.InstrutorId)
+        {
+            await _conflito.ValidarAlocacaoInstrutorAsync(instrutorId, programacao.DisciplinaId, ct);
+        }
 
         programacao.Atualizar(
             request.InstrutorId,

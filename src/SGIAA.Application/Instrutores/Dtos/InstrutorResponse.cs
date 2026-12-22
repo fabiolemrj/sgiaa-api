@@ -12,9 +12,10 @@ public record InstrutorResponse(
     string? EmailCorporativo,
     string? Escolaridade,
     bool PossuiCertificacoes,
-    StatusAtivo Situacao)
+    StatusAtivo Situacao,
+    IReadOnlyList<int> DisciplinasAptas)
 {
-    public static InstrutorResponse De(Instrutor instrutor) => new(
+    public static InstrutorResponse De(Instrutor instrutor, IReadOnlyList<int>? disciplinasAptas = null) => new(
         instrutor.Id,
         instrutor.NomeCompleto,
         instrutor.TelefonePessoal,
@@ -23,5 +24,6 @@ public record InstrutorResponse(
         instrutor.EmailCorporativo,
         instrutor.Escolaridade,
         instrutor.PossuiCertificacoes,
-        instrutor.Situacao);
+        instrutor.Situacao,
+        disciplinasAptas ?? []);
 }

@@ -3,10 +3,13 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
+using SGIAA.Application.Agenda.Dtos;
 using SGIAA.Application.Auth.Dtos;
 using SGIAA.Application.Cursos.Dtos;
+using SGIAA.Application.Disciplinas.Dtos;
 using SGIAA.Application.Identity.Dtos;
 using SGIAA.Application.Instrutores.Dtos;
+using SGIAA.Application.Modulos.Dtos;
 using SGIAA.Application.Turmas.Dtos;
 using SGIAA.Domain.Enums;
 
@@ -707,5 +710,143 @@ public class ApiIntegrationTests : IClassFixture<SgiaaApiFactory>
                 new DateOnly(2026, 12, 10),
                 "Caso de sucesso"));
         Assert.Equal(HttpStatusCode.Created, criar.StatusCode);
+    }
+
+    private async Task<(int CursoId, int ModuloId, int DisciplinaId, int TurmaId)> CriarEstruturaParaProgramacaoAsync(
+        HttpClient client)
+    {
+        var criarCurso = await client.PostAsJsonAsync(
+            "/api/v1/cursos",
+            new CriarCursoRequest($"Curso programação {Guid.NewGuid():N}", 40, null));
+        Assert.Equal(HttpStatusCode.Created, criarCurso.StatusCode);
+        var cursoId = await LerIdAsync(criarCurso);
+
+        var criarModulo = await client.PostAsJsonAsync(
+            "/api/v1/modulos",
+            new CriarModuloRequest(cursoId, "Módulo 1", 1));
+        Assert.Equal(HttpStatusCode.Created, criarModulo.StatusCode);
+        var moduloId = await LerIdAsync(criarModulo);
+
+        var criarDisciplina = await client.PostAsJsonAsync(
+            "/api/v1/disciplinas",
+            new CriarDisciplinaRequest(moduloId, "Disciplina 1", 40));
+        Assert.Equal(HttpStatusCode.Created, criarDisciplina.StatusCode);
+        var disciplinaId = await LerIdAsync(criarDisciplina);
+
+        var criarTurma = await client.PostAsJsonAsync(
+            "/api/v1/turmas",
+            new CriarTurmaRequest(
+                $"T-{Guid.NewGuid():N}",
+                cursoId,
+                new DateOnly(2026, 12, 1),
+                new DateOnly(2026, 12, 31),
+                20));
+        Assert.Equal(HttpStatusCode.Created, criarTurma.StatusCode);
+        var turmaId = await LerIdAsync(criarTurma);
+
+        return (cursoId, moduloId, disciplinaId, turmaId);
+    }
+
+    private async Task<int> CriarAptidaoAvaliadaAsync(
+        HttpClient client,
+        int instrutorId,
+        int disciplinaId,
+        StatusAptidao status)
+    {
+        var criar = await client.PostAsJsonAsync(
+            $"/api/v1/instrutores/{instrutorId}/aptidoes",
+            new CriarInstrutorDisciplinaAptidaoRequest(disciplinaId));
+        Assert.Equal(HttpStatusCode.Created, criar.StatusCode);
+        var aptidaoId = await LerIdAsync(criar);
+
+        var avaliar = await client.PutAsJsonAsync(
+            $"/api/v1/instrutores/{instrutorId}/aptidoes/{aptidaoId}/avaliar",
+            new AvaliarInstrutorDisciplinaAptidaoRequest(status));
+        Assert.Equal(HttpStatusCode.NoContent, avaliar.StatusCode);
+        return aptidaoId;
+    }
+
+    [Fact]
+    public async Task InstrutoresAptosPorDisciplina_RetornaSomenteAtivosComAptidaoApto()
+    {
+        using var client = await CriarClienteAsync();
+        var token = await LoginAsync(client, SgiaaApiFactory.AdminEmail, SgiaaApiFactory.AdminPassword);
+        Autenticar(client, token);
+
+        var estrutura = await CriarEstruturaParaProgramacaoAsync(client);
+        var instrutorAptoId = await CriarInstrutorAsync(client, $"Apto {Guid.NewGuid():N}");
+        var instrutorPendenteId = await CriarInstrutorAsync(client, $"Pendente {Guid.NewGuid():N}");
+        var instrutorInativoId = await CriarInstrutorAsync(client, $"Inativo {Guid.NewGuid():N}");
+
+        await CriarAptidaoAvaliadaAsync(client, instrutorAptoId, estrutura.DisciplinaId, StatusAptidao.Apto);
+        await CriarAptidaoAvaliadaAsync(client, instrutorPendenteId, estrutura.DisciplinaId, StatusAptidao.Pendente);
+        await CriarAptidaoAvaliadaAsync(client, instrutorInativoId, estrutura.DisciplinaId, StatusAptidao.Apto);
+        var inativar = await client.DeleteAsync($"/api/v1/instrutores/{instrutorInativoId}");
+        Assert.Equal(HttpStatusCode.NoContent, inativar.StatusCode);
+
+        var response = await client.GetAsync(
+            $"/api/v1/instrutores/aptos?disciplinaId={estrutura.DisciplinaId}");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var instrutores = await response.Content.ReadFromJsonAsync<List<InstrutorResponse>>();
+        Assert.NotNull(instrutores);
+        var apto = Assert.Single(instrutores!, i => i.Id == instrutorAptoId);
+        Assert.Equal([estrutura.DisciplinaId], apto.DisciplinasAptas);
+        Assert.DoesNotContain(instrutores!, i => i.Id == instrutorPendenteId);
+        Assert.DoesNotContain(instrutores!, i => i.Id == instrutorInativoId);
+
+        var listar = await client.GetFromJsonAsync<List<InstrutorResponse>>("/api/v1/instrutores");
+        Assert.NotNull(listar);
+        Assert.Equal([estrutura.DisciplinaId], listar!.Single(i => i.Id == instrutorAptoId).DisciplinasAptas);
+        Assert.Empty(listar!.Single(i => i.Id == instrutorPendenteId).DisciplinasAptas);
+    }
+
+    [Fact]
+    public async Task Programacao_ComInstrutorSemHabilitacao_RetornaBadRequest()
+    {
+        using var client = await CriarClienteAsync();
+        var token = await LoginAsync(client, SgiaaApiFactory.AdminEmail, SgiaaApiFactory.AdminPassword);
+        Autenticar(client, token);
+
+        var estrutura = await CriarEstruturaParaProgramacaoAsync(client);
+        var instrutorId = await CriarInstrutorAsync(client, $"Instrutor {Guid.NewGuid():N}");
+
+        var semHabilitacao = await client.PostAsJsonAsync(
+            "/api/v1/programacoes",
+            new CriarProgramacaoRequest(
+                estrutura.CursoId,
+                estrutura.ModuloId,
+                estrutura.DisciplinaId,
+                estrutura.TurmaId,
+                instrutorId,
+                null,
+                new DateOnly(2026, 12, 14),
+                new DateOnly(2026, 12, 20),
+                [DiaSemana.Segunda, DiaSemana.Quarta],
+                new TimeOnly(19, 0),
+                new TimeOnly(21, 0)));
+        Assert.Equal(HttpStatusCode.BadRequest, semHabilitacao.StatusCode);
+        using (var documento = JsonDocument.Parse(await semHabilitacao.Content.ReadAsStringAsync()))
+        {
+            Assert.Contains("não está apto", documento.RootElement.GetProperty("detail").GetString());
+        }
+
+        await CriarAptidaoAvaliadaAsync(client, instrutorId, estrutura.DisciplinaId, StatusAptidao.Apto);
+
+        var comHabilitacao = await client.PostAsJsonAsync(
+            "/api/v1/programacoes",
+            new CriarProgramacaoRequest(
+                estrutura.CursoId,
+                estrutura.ModuloId,
+                estrutura.DisciplinaId,
+                estrutura.TurmaId,
+                instrutorId,
+                null,
+                new DateOnly(2026, 12, 14),
+                new DateOnly(2026, 12, 20),
+                [DiaSemana.Segunda, DiaSemana.Quarta],
+                new TimeOnly(19, 0),
+                new TimeOnly(21, 0)));
+        Assert.Equal(HttpStatusCode.Created, comHabilitacao.StatusCode);
     }
 }
